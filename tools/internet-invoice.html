@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Free Internet Bill / ISP Invoice Generator (PDF) — ReceiptForge</title>
+<meta name="description" content="Generate a broadband / ISP monthly invoice with plan, GST split and billing cycle. Free, instant PDF." />
+<link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg" />
+<link rel="canonical" href="https://receipts.devbench.co.in/tools/internet-invoice.html" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/style.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+<div id="rf-header"></div>
+
+<section class="page-hero">
+  <div class="container">
+    <div class="breadcrumb"><a href="/">Home</a> &nbsp;/&nbsp; <a href="/#tools">Tools</a> &nbsp;/&nbsp; Internet Invoice</div>
+    <h1>Internet Invoice Generator</h1>
+    <p>Broadband / Wi-Fi / leased-line monthly invoice with plan, billing cycle and GST breakdown.</p>
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="container">
+    <div class="tool-shell">
+      <form id="generator-form" class="panel" autocomplete="off">
+        <h2>Internet invoice details</h2>
+        <div class="form-grid">
+          <div class="field"><label>Invoice No.</label><input type="text" name="receiptNo" /></div>
+          <div class="field"><label>Invoice date</label><input type="date" name="date" /></div>
+
+          <div class="field"><label>ISP name</label><input type="text" name="isp" value="FiberNet Communications Pvt Ltd" /></div>
+          <div class="field"><label>GSTIN</label><input type="text" name="gstin" value="29ABCDE1234F1Z5" /></div>
+
+          <div class="field full"><label>ISP address</label><input type="text" name="ispAddr" value="42 Tech Park, Outer Ring Road, Bengaluru 560103" /></div>
+
+          <div class="field"><label>Customer name</label><input type="text" name="customer" value="Mr. Rohit Sharma" /></div>
+          <div class="field"><label>Account / Customer ID</label><input type="text" name="acctId" value="FN-0078421" /></div>
+
+          <div class="field"><label>Plan name</label><input type="text" name="plan" value="Fiber Pro 200 Mbps Unlimited" /></div>
+          <div class="field"><label>Billing cycle</label><input type="text" name="cycle" value="01 Apr 2026 – 30 Apr 2026" /></div>
+
+          <div class="field"><label>Plan amount</label><input type="number" name="amount" value="999" min="0" step="any" /></div>
+          <div class="field"><label>Tax %</label><input type="number" name="taxPct" value="18" min="0" step="0.01" /></div>
+
+          <div class="field"><label>Currency</label>
+            <select name="currency"><option value="INR">INR (₹)</option><option value="USD">USD ($)</option></select>
+          </div>
+          <div class="field"><label>Status</label>
+            <select name="status"><option>Paid</option><option>Due</option></select>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="button" id="download-pdf" class="btn btn-primary">⬇ Download PDF</button>
+          <button type="button" id="print-receipt" class="btn btn-secondary">🖨 Print</button>
+          <button type="reset" id="reset-form" class="btn btn-ghost">Reset</button>
+        </div>
+      </form>
+
+      <div class="preview-wrap">
+        <div class="preview-shell">
+          <div class="preview-bar"><span>Live Preview</span><span class="badge">A4 · PDF-ready</span></div>
+          <div id="receipt" class="receipt"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div id="rf-footer"></div>
+
+<script>
+window.RF_CONFIG = {
+  prefix: 'NET',
+  filename: 'internet-invoice',
+  defaultCurrency: 'INR',
+  template: ({ v, fmtCurrency, fmtDate, currency }) => {
+    const amt = Number(v.amount || 0);
+    const taxPct = Number(v.taxPct || 0);
+    const cgst = +(amt * (taxPct/2) / 100).toFixed(2);
+    const sgst = +(amt * (taxPct/2) / 100).toFixed(2);
+    const total = +(amt + cgst + sgst).toFixed(2);
+    return `
+      <div class="r-head">
+        <div>
+          <div class="r-org">${v.isp || 'ISP'}</div>
+          <small>${v.ispAddr || ''}</small>
+          ${v.gstin ? `<small>GSTIN: <strong>${v.gstin}</strong></small>` : ''}
+        </div>
+        <div class="r-meta">
+          <div><strong>Invoice:</strong> ${v.receiptNo || '—'}</div>
+          <div><strong>Date:</strong> ${fmtDate(v.date) || fmtDate(new Date())}</div>
+          <div style="margin-top:4px"><span class="stamp" style="transform:none; font-size:10px; padding:2px 8px">${(v.status||'').toUpperCase()}</span></div>
+        </div>
+      </div>
+
+      <div class="r-section">
+        <div class="r-cols">
+          <div><h4>Bill to</h4><div><strong>${v.customer || '—'}</strong></div><div>Account: ${v.acctId || '—'}</div></div>
+          <div><h4>Billing cycle</h4><div>${v.cycle || '—'}</div></div>
+        </div>
+      </div>
+
+      <table>
+        <thead><tr><th>Description</th><th style="text-align:right">Amount</th></tr></thead>
+        <tbody>
+          <tr><td>${v.plan || 'Internet plan'}</td><td style="text-align:right">${fmtCurrency(amt)}</td></tr>
+          <tr><td>CGST (${(taxPct/2).toFixed(2)}%)</td><td style="text-align:right">${fmtCurrency(cgst)}</td></tr>
+          <tr><td>SGST (${(taxPct/2).toFixed(2)}%)</td><td style="text-align:right">${fmtCurrency(sgst)}</td></tr>
+        </tbody>
+      </table>
+
+      <div class="r-totals"><div class="grand">Total: ${fmtCurrency(total)}</div></div>
+
+      <div class="r-foot">
+        <div style="font-size:11.5px;color:#6b7280">Thank you for your business. This is a system-generated invoice.</div>
+        <div class="sign-block"><div class="line">For ${v.isp || 'ISP'}</div></div>
+      </div>
+    `;
+  }
+};
+</script>
+<script src="/assets/js/partials.js"></script>
+<script src="/assets/js/main.js"></script>
+<script src="/assets/js/generator.js"></script>
+</body>
+</html>

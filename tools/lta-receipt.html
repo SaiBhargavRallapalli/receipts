@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Free LTA Receipt Generator (Travel Allowance PDF) — ReceiptForge</title>
+<meta name="description" content="Generate a Leave Travel Allowance receipt with route, dates, passengers and fare. Free, instant PDF." />
+<link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg" />
+<link rel="canonical" href="https://receipts.devbench.co.in/tools/lta-receipt.html" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/style.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+<div id="rf-header"></div>
+
+<section class="page-hero">
+  <div class="container">
+    <div class="breadcrumb"><a href="/">Home</a> &nbsp;/&nbsp; <a href="/#tools">Tools</a> &nbsp;/&nbsp; LTA Receipt</div>
+    <h1>LTA Receipt Generator</h1>
+    <p>Leave Travel Allowance receipt for tax claims with route, dates, passengers and fare breakdown.</p>
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="container">
+    <div class="tool-shell">
+      <form id="generator-form" class="panel" autocomplete="off">
+        <h2>LTA details</h2>
+        <div class="form-grid">
+          <div class="field"><label>Receipt No.</label><input type="text" name="receiptNo" /></div>
+          <div class="field"><label>Issue date</label><input type="date" name="date" /></div>
+
+          <div class="field"><label>Issued by (operator / agency)</label><input type="text" name="operator" value="BharatTrip Holidays" /></div>
+          <div class="field"><label>Passenger / Employee</label><input type="text" name="passenger" value="Mr. Rohit Sharma" /></div>
+
+          <div class="field"><label>From</label><input type="text" name="from" value="Bengaluru (BLR)" /></div>
+          <div class="field"><label>To</label><input type="text" name="to" value="Goa (GOI)" /></div>
+
+          <div class="field"><label>Travel date — onward</label><input type="date" name="onward" /></div>
+          <div class="field"><label>Travel date — return</label><input type="date" name="return" /></div>
+
+          <div class="field"><label>Mode of travel</label>
+            <select name="mode"><option>Air</option><option>Train</option><option>Bus</option><option>Cab</option></select>
+          </div>
+          <div class="field"><label>Class</label><input type="text" name="class" value="Economy" /></div>
+
+          <div class="field"><label>Number of passengers</label><input type="number" name="pax" value="2" min="1" step="1" /></div>
+          <div class="field"><label>Fare per passenger</label><input type="number" name="farePax" value="6500" min="0" step="any" /></div>
+
+          <div class="field"><label>Tax %</label><input type="number" name="taxPct" value="5" min="0" step="0.01" /></div>
+          <div class="field"><label>Currency</label>
+            <select name="currency"><option value="INR">INR (₹)</option><option value="USD">USD ($)</option></select>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="button" id="download-pdf" class="btn btn-primary">⬇ Download PDF</button>
+          <button type="button" id="print-receipt" class="btn btn-secondary">🖨 Print</button>
+          <button type="reset" id="reset-form" class="btn btn-ghost">Reset</button>
+        </div>
+      </form>
+
+      <div class="preview-wrap">
+        <div class="preview-shell">
+          <div class="preview-bar"><span>Live Preview</span><span class="badge">A4 · PDF-ready</span></div>
+          <div id="receipt" class="receipt"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div id="rf-footer"></div>
+
+<script>
+window.RF_CONFIG = {
+  prefix: 'LTA',
+  filename: 'lta-receipt',
+  defaultCurrency: 'INR',
+  template: ({ v, fmtCurrency, fmtDate, currency }) => {
+    const pax = Number(v.pax || 0);
+    const fare = Number(v.farePax || 0);
+    const subtotal = pax * fare;
+    const taxPct = Number(v.taxPct || 0);
+    const tax = +(subtotal * taxPct / 100).toFixed(2);
+    const total = +(subtotal + tax).toFixed(2);
+    return `
+      <div class="r-head">
+        <div>
+          <div class="r-org">${v.operator || 'Travel Operator'}</div>
+          <small>Leave Travel Allowance (LTA) Receipt</small>
+        </div>
+        <div class="r-meta">
+          <div><strong>Receipt No:</strong> ${v.receiptNo || '—'}</div>
+          <div><strong>Date:</strong> ${fmtDate(v.date) || fmtDate(new Date())}</div>
+        </div>
+      </div>
+
+      <div class="r-section">
+        <div class="r-cols">
+          <div><h4>Passenger</h4><div><strong>${v.passenger || '—'}</strong></div></div>
+          <div><h4>Mode</h4><div><strong>${v.mode || '—'}</strong> · ${v.class || ''}</div></div>
+        </div>
+      </div>
+
+      <div class="r-section">
+        <div class="r-cols">
+          <div>
+            <h4>From</h4><div>${v.from || '—'}</div>
+            <h4 style="margin-top:8px">Onward date</h4><div>${fmtDate(v.onward) || '—'}</div>
+          </div>
+          <div>
+            <h4>To</h4><div>${v.to || '—'}</div>
+            <h4 style="margin-top:8px">Return date</h4><div>${fmtDate(v.return) || '—'}</div>
+          </div>
+        </div>
+      </div>
+
+      <table>
+        <thead><tr><th>Description</th><th style="text-align:right">Pax</th><th style="text-align:right">Fare</th><th style="text-align:right">Amount</th></tr></thead>
+        <tbody>
+          <tr><td>${v.from || ''} → ${v.to || ''} (${v.mode || ''}, ${v.class || ''})</td>
+              <td style="text-align:right">${pax}</td>
+              <td style="text-align:right">${fmtCurrency(fare)}</td>
+              <td style="text-align:right">${fmtCurrency(subtotal)}</td></tr>
+        </tbody>
+        <tfoot>
+          <tr><td colspan="3" style="text-align:right">Tax (${taxPct}%)</td><td style="text-align:right">${fmtCurrency(tax)}</td></tr>
+        </tfoot>
+      </table>
+
+      <div class="r-totals"><div class="grand">Total: ${fmtCurrency(total)}</div></div>
+
+      <div class="r-foot">
+        <div style="max-width:60%;font-size:11.5px;color:#6b7280">Issued for LTA / tax purposes. Subject to applicable employer policy and IT Act rules.</div>
+        <div class="sign-block"><div class="line">Authorised Signatory</div></div>
+      </div>
+    `;
+  }
+};
+</script>
+<script src="/assets/js/partials.js"></script>
+<script src="/assets/js/main.js"></script>
+<script src="/assets/js/generator.js"></script>
+</body>
+</html>

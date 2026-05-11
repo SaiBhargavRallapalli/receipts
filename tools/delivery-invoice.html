@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Free Delivery / Courier Invoice Generator (PDF) — ReceiptForge</title>
+<meta name="description" content="Delivery / courier invoice with pickup, drop, weight and freight charges. Free, instant PDF." />
+<link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg" />
+<link rel="canonical" href="https://receipts.devbench.co.in/tools/delivery-invoice.html" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/style.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+<div id="rf-header"></div>
+
+<section class="page-hero">
+  <div class="container">
+    <div class="breadcrumb"><a href="/">Home</a> &nbsp;/&nbsp; <a href="/#tools">Tools</a> &nbsp;/&nbsp; Delivery Invoice</div>
+    <h1>Delivery / Courier Invoice</h1>
+    <p>Generate a delivery or courier invoice with pickup, drop, weight, dimensions and freight charges.</p>
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="container">
+    <div class="tool-shell">
+      <form id="generator-form" class="panel" autocomplete="off">
+        <h2>Invoice details</h2>
+        <div class="form-grid">
+          <div class="field"><label>Invoice / AWB No.</label><input type="text" name="receiptNo" /></div>
+          <div class="field"><label>Date</label><input type="date" name="date" /></div>
+
+          <div class="field"><label>Courier company</label><input type="text" name="seller" value="QuickShip Logistics" /></div>
+          <div class="field"><label>GSTIN</label><input type="text" name="gstin" value="29ABCDE1234F1Z5" /></div>
+
+          <div class="field full"><label>Courier address</label><input type="text" name="sellerAddr" value="Plot 8, Industrial Area Phase 1, Hyderabad 500032" /></div>
+
+          <div class="field full"><label>Pickup address</label><textarea name="pickup">Acme Traders, 21 MG Road, Bengaluru 560001</textarea></div>
+          <div class="field full"><label>Drop address</label><textarea name="drop">Mr. Rohit Sharma, 14 Sector 18, Noida 201301</textarea></div>
+
+          <div class="field"><label>Sender</label><input type="text" name="sender" value="Acme Traders" /></div>
+          <div class="field"><label>Recipient</label><input type="text" name="receiver" value="Mr. Rohit Sharma" /></div>
+
+          <div class="field"><label>Weight (kg)</label><input type="number" name="weight" value="2.5" min="0" step="0.01" /></div>
+          <div class="field"><label>Dimensions (LxBxH cm)</label><input type="text" name="dims" value="30 × 20 × 15" /></div>
+
+          <div class="field"><label>Service type</label>
+            <select name="service"><option>Standard</option><option>Express</option><option>Same-day</option><option>Hyperlocal</option></select>
+          </div>
+          <div class="field"><label>Mode</label>
+            <select name="mode"><option>Surface</option><option>Air</option><option>Bike</option></select>
+          </div>
+
+          <div class="field"><label>Freight charge</label><input type="number" name="freight" value="220" min="0" step="any" /></div>
+          <div class="field"><label>Fuel surcharge</label><input type="number" name="fuel" value="40" min="0" step="any" /></div>
+
+          <div class="field"><label>Tax %</label><input type="number" name="taxPct" value="18" min="0" step="0.01" /></div>
+          <div class="field"><label>Currency</label>
+            <select name="currency"><option value="INR">INR (₹)</option><option value="USD">USD ($)</option></select>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" id="download-pdf" class="btn btn-primary">⬇ Download PDF</button>
+          <button type="button" id="print-receipt" class="btn btn-secondary">🖨 Print</button>
+          <button type="reset" id="reset-form" class="btn btn-ghost">Reset</button>
+        </div>
+      </form>
+
+      <div class="preview-wrap">
+        <div class="preview-shell">
+          <div class="preview-bar"><span>Live Preview</span><span class="badge">A4 · PDF-ready</span></div>
+          <div id="receipt" class="receipt"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div id="rf-footer"></div>
+
+<script>
+window.RF_CONFIG = {
+  prefix: 'DLV',
+  filename: 'delivery-invoice',
+  defaultCurrency: 'INR',
+  template: ({ v, fmtCurrency, fmtDate }) => {
+    const freight = Number(v.freight || 0);
+    const fuel = Number(v.fuel || 0);
+    const sub = freight + fuel;
+    const taxPct = Number(v.taxPct || 0);
+    const tax = +(sub * taxPct / 100).toFixed(2);
+    const total = +(sub + tax).toFixed(2);
+    return `
+      <div class="r-head">
+        <div>
+          <div class="r-org">${v.seller || 'Courier Co.'}</div>
+          <small>${v.sellerAddr || ''}</small>
+          ${v.gstin ? `<small>GSTIN: <strong>${v.gstin}</strong></small>` : ''}
+        </div>
+        <div class="r-meta">
+          <div><strong>AWB / Inv:</strong> ${v.receiptNo || '—'}</div>
+          <div><strong>Date:</strong> ${fmtDate(v.date) || fmtDate(new Date())}</div>
+          <div><strong>Service:</strong> ${v.service || '—'} · ${v.mode || ''}</div>
+        </div>
+      </div>
+
+      <div class="r-section">
+        <div class="r-cols">
+          <div>
+            <h4>From (Sender)</h4>
+            <div><strong>${v.sender || '—'}</strong></div>
+            <div style="white-space:pre-line">${v.pickup || ''}</div>
+          </div>
+          <div>
+            <h4>To (Recipient)</h4>
+            <div><strong>${v.receiver || '—'}</strong></div>
+            <div style="white-space:pre-line">${v.drop || ''}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="r-section">
+        <div class="r-cols">
+          <div><h4>Weight</h4><div>${v.weight || '—'} kg</div></div>
+          <div><h4>Dimensions</h4><div>${v.dims || '—'}</div></div>
+        </div>
+      </div>
+
+      <table>
+        <thead><tr><th>Description</th><th style="text-align:right">Amount</th></tr></thead>
+        <tbody>
+          <tr><td>Freight charge</td><td style="text-align:right">${fmtCurrency(freight)}</td></tr>
+          ${fuel ? `<tr><td>Fuel surcharge</td><td style="text-align:right">${fmtCurrency(fuel)}</td></tr>` : ''}
+          ${tax ? `<tr><td>GST (${taxPct}%)</td><td style="text-align:right">${fmtCurrency(tax)}</td></tr>` : ''}
+        </tbody>
+      </table>
+
+      <div class="r-totals"><div class="grand">Total: ${fmtCurrency(total)}</div></div>
+
+      <div class="r-foot">
+        <div style="font-size:11.5px;color:#6b7280">Goods accepted at sender's risk. Subject to standard carrier terms.</div>
+        <div class="sign-block"><div class="line">Authorised Signatory</div></div>
+      </div>
+    `;
+  }
+};
+</script>
+<script src="/assets/js/partials.js"></script>
+<script src="/assets/js/main.js"></script>
+<script src="/assets/js/generator.js"></script>
+</body>
+</html>

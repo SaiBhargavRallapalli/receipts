@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Free Rent Receipt Generator (HRA-Ready PDF) — ReceiptForge</title>
+<meta name="description" content="Generate a HRA-ready monthly rent receipt with landlord PAN, signature and stamp. Free, no login, instant PDF download." />
+<link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg" />
+<link rel="canonical" href="https://receipts.devbench.co.in/tools/rent-receipt.html" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/style.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+<div id="rf-header"></div>
+
+<section class="page-hero">
+  <div class="container">
+    <div class="breadcrumb"><a href="/">Home</a> &nbsp;/&nbsp; <a href="/#tools">Tools</a> &nbsp;/&nbsp; Rent Receipt</div>
+    <h1>Rent Receipt Generator</h1>
+    <p>Create an HRA-ready monthly rent receipt with landlord PAN, revenue stamp area and signature line. Live preview, instant PDF.</p>
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="container">
+    <div class="tool-shell">
+      <!-- FORM -->
+      <form id="generator-form" class="panel" autocomplete="off">
+        <h2>Receipt details</h2>
+        <p class="sub">Fields update the preview in real time. Nothing is uploaded.</p>
+
+        <div class="form-grid">
+          <div class="field">
+            <label>Receipt No.</label>
+            <input type="text" name="receiptNo" placeholder="auto-generated" />
+          </div>
+          <div class="field">
+            <label>Date</label>
+            <input type="date" name="date" />
+          </div>
+
+          <div class="field">
+            <label>Tenant name</label>
+            <input type="text" name="tenant" value="Mr. Rohit Sharma" />
+          </div>
+          <div class="field">
+            <label>Landlord name</label>
+            <input type="text" name="landlord" value="Mr. Anil Kapoor" />
+          </div>
+
+          <div class="field full">
+            <label>Rented property address</label>
+            <textarea name="address">Flat 302, Sunshine Apartments,
+MG Road, Bengaluru — 560001</textarea>
+          </div>
+
+          <div class="field">
+            <label>Month / Period</label>
+            <input type="text" name="period" value="April 2026" />
+          </div>
+          <div class="field">
+            <label>Rent amount</label>
+            <input type="number" name="amount" value="25000" min="0" step="any" />
+          </div>
+
+          <div class="field">
+            <label>Landlord PAN (HRA)</label>
+            <input type="text" name="landlordPAN" placeholder="ABCDE1234F" />
+          </div>
+          <div class="field">
+            <label>Mode of payment</label>
+            <select name="paymentMode">
+              <option>Bank Transfer / NEFT</option>
+              <option>UPI</option>
+              <option>Cash</option>
+              <option>Cheque</option>
+              <option>Card</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>Currency</label>
+            <select name="currency">
+              <option value="INR">INR (₹)</option>
+              <option value="USD">USD ($)</option>
+              <option value="EUR">EUR (€)</option>
+              <option value="GBP">GBP (£)</option>
+              <option value="AED">AED (د.إ)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Revenue stamp affixed?</label>
+            <select name="stamp">
+              <option value="yes">Yes</option>
+              <option value="no">No</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" id="download-pdf" class="btn btn-primary">⬇ Download PDF</button>
+          <button type="button" id="print-receipt" class="btn btn-secondary">🖨 Print</button>
+          <button type="reset" id="reset-form" class="btn btn-ghost">Reset</button>
+        </div>
+      </form>
+
+      <!-- PREVIEW -->
+      <div class="preview-wrap">
+        <div class="preview-shell">
+          <div class="preview-bar">
+            <span>Live Preview</span>
+            <span class="badge">A4 · PDF-ready</span>
+          </div>
+          <div id="receipt" class="receipt"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div id="rf-footer"></div>
+
+<script>
+  window.RF_CONFIG = {
+    prefix: 'RR',
+    filename: 'rent-receipt',
+    defaultCurrency: 'INR',
+    template: ({ v, grand, fmtCurrency, fmtDate, numberToWords, currency }) => `
+      <div class="r-head">
+        <div>
+          <div class="r-org">RENT RECEIPT</div>
+          <small>For HRA / Income Tax purposes</small>
+        </div>
+        <div class="r-meta">
+          <div><strong>Receipt No:</strong> ${v.receiptNo || '—'}</div>
+          <div><strong>Date:</strong> ${fmtDate(v.date) || fmtDate(new Date())}</div>
+        </div>
+      </div>
+
+      <div class="r-section">
+        <p style="margin:0 0 8px">Received with thanks from <strong>${v.tenant || '—'}</strong> a sum of</p>
+        <div style="font-size: 22px; font-weight: 800; color: #111827;">${fmtCurrency(grand)}</div>
+        <p style="margin:8px 0 0; color:#4b5563; font-size: 12.5px"><em>(${numberToWords(grand)} ${currency === 'INR' ? 'Rupees Only' : currency + ' Only'})</em></p>
+      </div>
+
+      <div class="r-section">
+        <div class="r-cols">
+          <div>
+            <h4>Towards rent for</h4>
+            <div><strong>${v.period || '—'}</strong></div>
+            <h4 style="margin-top:10px">Property</h4>
+            <div style="white-space: pre-line">${v.address || '—'}</div>
+          </div>
+          <div>
+            <h4>Paid to (Landlord)</h4>
+            <div><strong>${v.landlord || '—'}</strong></div>
+            ${v.landlordPAN ? `<div style="margin-top:4px">PAN: <strong>${v.landlordPAN.toUpperCase()}</strong></div>` : ''}
+            <h4 style="margin-top:10px">Mode</h4>
+            <div>${v.paymentMode || '—'}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="r-foot">
+        <div>
+          ${v.stamp === 'yes' ? '<span class="stamp">REVENUE STAMP</span>' : '<span style="color:#9ca3af">[No revenue stamp]</span>'}
+        </div>
+        <div class="sign-block">
+          <div class="line">Landlord Signature</div>
+        </div>
+      </div>
+    `
+  };
+</script>
+<script src="/assets/js/partials.js"></script>
+<script src="/assets/js/main.js"></script>
+<script src="/assets/js/generator.js"></script>
+</body>
+</html>

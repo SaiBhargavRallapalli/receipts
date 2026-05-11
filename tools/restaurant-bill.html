@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Free Restaurant Bill Generator (Itemised CGST/SGST PDF) — ReceiptForge</title>
+<meta name="description" content="Generate a multi-item restaurant bill with CGST / SGST split, service charge and totals. Free, instant PDF." />
+<link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg" />
+<link rel="canonical" href="https://receipts.devbench.co.in/tools/restaurant-bill.html" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/style.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+<div id="rf-header"></div>
+
+<section class="page-hero">
+  <div class="container">
+    <div class="breadcrumb"><a href="/">Home</a> &nbsp;/&nbsp; <a href="/#tools">Tools</a> &nbsp;/&nbsp; Restaurant Bill</div>
+    <h1>Restaurant Bill Generator</h1>
+    <p>Itemised restaurant bill with CGST / SGST split, service charge and totals.</p>
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="container">
+    <div class="tool-shell">
+      <form id="generator-form" class="panel" autocomplete="off">
+        <h2>Bill details</h2>
+        <div class="form-grid">
+          <div class="field"><label>Bill No.</label><input type="text" name="receiptNo" /></div>
+          <div class="field"><label>Date &amp; time</label><input type="datetime-local" name="datetime" /></div>
+
+          <div class="field"><label>Restaurant name</label><input type="text" name="seller" value="The Garden Bistro" /></div>
+          <div class="field"><label>GSTIN</label><input type="text" name="gstin" value="29ABCDE1234F1Z5" /></div>
+
+          <div class="field full"><label>Restaurant address</label><input type="text" name="sellerAddr" value="14 Lavelle Road, Bengaluru 560001" /></div>
+
+          <div class="field"><label>Table / Order</label><input type="text" name="table" value="Table 7" /></div>
+          <div class="field"><label>Pax</label><input type="number" name="pax" value="3" min="1" step="1" /></div>
+        </div>
+
+        <div class="items-block">
+          <div class="head">
+            <h4>Items ordered</h4>
+            <button type="button" id="add-item" class="btn btn-secondary btn-sm">+ Add item</button>
+          </div>
+          <div id="item-list">
+            <div class="item-row">
+              <input type="text" name="itemName[]" value="Margherita Pizza" />
+              <input type="number" name="itemQty[]" value="1" min="0" step="any" />
+              <input type="number" name="itemRate[]" value="380" min="0" step="any" />
+              <button type="button" class="btn btn-ghost btn-sm">✕</button>
+            </div>
+            <div class="item-row">
+              <input type="text" name="itemName[]" value="Pesto Pasta" />
+              <input type="number" name="itemQty[]" value="1" min="0" step="any" />
+              <input type="number" name="itemRate[]" value="420" min="0" step="any" />
+              <button type="button" class="btn btn-ghost btn-sm">✕</button>
+            </div>
+            <div class="item-row">
+              <input type="text" name="itemName[]" value="Fresh Lime Soda" />
+              <input type="number" name="itemQty[]" value="3" min="0" step="any" />
+              <input type="number" name="itemRate[]" value="120" min="0" step="any" />
+              <button type="button" class="btn btn-ghost btn-sm">✕</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-grid" style="margin-top:14px">
+          <div class="field"><label>GST % (split as CGST + SGST)</label><input type="number" name="taxPct" value="5" min="0" step="0.01" /></div>
+          <div class="field"><label>Service charge %</label><input type="number" name="servicePct" value="5" min="0" step="0.01" /></div>
+          <div class="field"><label>Currency</label>
+            <select name="currency"><option value="INR">INR (₹)</option><option value="USD">USD ($)</option></select>
+          </div>
+          <div class="field"><label>Payment mode</label>
+            <select name="paymentMode"><option>Card</option><option>UPI</option><option>Cash</option></select>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" id="download-pdf" class="btn btn-primary">⬇ Download PDF</button>
+          <button type="button" id="print-receipt" class="btn btn-secondary">🖨 Print</button>
+          <button type="reset" id="reset-form" class="btn btn-ghost">Reset</button>
+        </div>
+      </form>
+
+      <div class="preview-wrap">
+        <div class="preview-shell">
+          <div class="preview-bar"><span>Live Preview</span><span class="badge">A4 · PDF-ready</span></div>
+          <div id="receipt" class="receipt"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div id="rf-footer"></div>
+
+<script>
+window.RF_CONFIG = {
+  prefix: 'RST',
+  filename: 'restaurant-bill',
+  defaultCurrency: 'INR',
+  itemized: true,
+  template: ({ v, items, subtotal, fmtCurrency }) => {
+    const taxPct = Number(v.taxPct || 0);
+    const servicePct = Number(v.servicePct || 0);
+    const service = +(subtotal * servicePct / 100).toFixed(2);
+    const cgst = +((subtotal + service) * (taxPct/2) / 100).toFixed(2);
+    const sgst = +((subtotal + service) * (taxPct/2) / 100).toFixed(2);
+    const grand = +(subtotal + service + cgst + sgst).toFixed(2);
+    let dt = v.datetime ? new Date(v.datetime) : new Date();
+    const dtStr = isNaN(dt) ? '' : dt.toLocaleString('en-IN');
+    return `
+      <div class="r-head">
+        <div>
+          <div class="r-org">${v.seller || 'Restaurant'}</div>
+          <small>${v.sellerAddr || ''}</small>
+          ${v.gstin ? `<small>GSTIN: <strong>${v.gstin}</strong></small>` : ''}
+        </div>
+        <div class="r-meta">
+          <div><strong>Bill No:</strong> ${v.receiptNo || '—'}</div>
+          <div><strong>Date:</strong> ${dtStr}</div>
+          <div><strong>${v.table || ''}</strong> · ${v.pax || ''} pax</div>
+        </div>
+      </div>
+
+      <table>
+        <thead><tr><th>Item</th><th style="text-align:right">Qty</th><th style="text-align:right">Rate</th><th style="text-align:right">Amount</th></tr></thead>
+        <tbody>
+          ${items.length ? items.map(it => `
+            <tr>
+              <td>${it.name || '—'}</td>
+              <td style="text-align:right">${it.qty}</td>
+              <td style="text-align:right">${fmtCurrency(it.rate)}</td>
+              <td style="text-align:right">${fmtCurrency(it.amount)}</td>
+            </tr>`).join('') : `<tr><td colspan="4" style="color:#9ca3af">Add items…</td></tr>`}
+        </tbody>
+        <tfoot>
+          <tr><td colspan="3" style="text-align:right">Subtotal</td><td style="text-align:right">${fmtCurrency(subtotal)}</td></tr>
+          ${servicePct ? `<tr><td colspan="3" style="text-align:right">Service charge (${servicePct}%)</td><td style="text-align:right">${fmtCurrency(service)}</td></tr>` : ''}
+          ${taxPct ? `
+            <tr><td colspan="3" style="text-align:right">CGST (${(taxPct/2).toFixed(2)}%)</td><td style="text-align:right">${fmtCurrency(cgst)}</td></tr>
+            <tr><td colspan="3" style="text-align:right">SGST (${(taxPct/2).toFixed(2)}%)</td><td style="text-align:right">${fmtCurrency(sgst)}</td></tr>` : ''}
+        </tfoot>
+      </table>
+
+      <div class="r-totals"><div class="grand">Total: ${fmtCurrency(grand)}</div></div>
+
+      <div class="r-foot">
+        <div>Payment: <strong>${v.paymentMode || '—'}</strong></div>
+        <div class="sign-block"><div class="line">Thank you · Visit again</div></div>
+      </div>
+    `;
+  }
+};
+</script>
+<script src="/assets/js/partials.js"></script>
+<script src="/assets/js/main.js"></script>
+<script src="/assets/js/generator.js"></script>
+</body>
+</html>

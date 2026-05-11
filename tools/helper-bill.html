@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Free Helper / Domestic Worker Bill Generator (PDF) — ReceiptForge</title>
+<meta name="description" content="House help / domestic worker payment receipt with month, hours and rate. Free, instant PDF." />
+<link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg" />
+<link rel="canonical" href="https://receipts.devbench.co.in/tools/helper-bill.html" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/style.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+<div id="rf-header"></div>
+
+<section class="page-hero">
+  <div class="container">
+    <div class="breadcrumb"><a href="/">Home</a> &nbsp;/&nbsp; <a href="/#tools">Tools</a> &nbsp;/&nbsp; Helper Bill</div>
+    <h1>Helper / Domestic Worker Bill</h1>
+    <p>Monthly payment receipt for cooks, maids, caretakers and other domestic help.</p>
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="container">
+    <div class="tool-shell">
+      <form id="generator-form" class="panel" autocomplete="off">
+        <h2>Bill details</h2>
+        <div class="form-grid">
+          <div class="field"><label>Receipt No.</label><input type="text" name="receiptNo" /></div>
+          <div class="field"><label>Date</label><input type="date" name="date" /></div>
+
+          <div class="field"><label>Employer name</label><input type="text" name="employer" value="Mrs. Sunita Sharma" /></div>
+          <div class="field"><label>Helper name</label><input type="text" name="helper" value="Lakshmi Devi" /></div>
+
+          <div class="field"><label>Service type</label>
+            <select name="service">
+              <option>Maid / House cleaning</option>
+              <option>Cook</option>
+              <option>Caretaker / Elderly care</option>
+              <option>Babysitter</option>
+              <option>Gardener</option>
+              <option>Security</option>
+              <option>Driver (Part-time)</option>
+            </select>
+          </div>
+          <div class="field"><label>Month / Period</label><input type="text" name="period" value="April 2026" /></div>
+
+          <div class="field"><label>Rate basis</label>
+            <select name="rateBasis"><option>Monthly</option><option>Hourly</option><option>Daily</option></select>
+          </div>
+          <div class="field"><label>Units (hrs / days)</label><input type="number" name="units" value="1" min="0" step="any" /></div>
+
+          <div class="field"><label>Rate</label><input type="number" name="rate" value="8000" min="0" step="any" /></div>
+          <div class="field"><label>Bonus / Tip</label><input type="number" name="bonus" value="0" min="0" step="any" /></div>
+
+          <div class="field"><label>Currency</label>
+            <select name="currency"><option value="INR">INR (₹)</option><option value="USD">USD ($)</option><option value="AED">AED (د.إ)</option></select>
+          </div>
+          <div class="field"><label>Payment mode</label>
+            <select name="paymentMode"><option>Cash</option><option>UPI</option><option>Bank Transfer</option></select>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" id="download-pdf" class="btn btn-primary">⬇ Download PDF</button>
+          <button type="button" id="print-receipt" class="btn btn-secondary">🖨 Print</button>
+          <button type="reset" id="reset-form" class="btn btn-ghost">Reset</button>
+        </div>
+      </form>
+
+      <div class="preview-wrap">
+        <div class="preview-shell">
+          <div class="preview-bar"><span>Live Preview</span><span class="badge">A4 · PDF-ready</span></div>
+          <div id="receipt" class="receipt"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div id="rf-footer"></div>
+
+<script>
+window.RF_CONFIG = {
+  prefix: 'HLP',
+  filename: 'helper-bill',
+  defaultCurrency: 'INR',
+  template: ({ v, fmtCurrency, fmtDate, numberToWords, currency }) => {
+    const rate = Number(v.rate || 0);
+    const units = Number(v.units || 0);
+    const sub = rate * units;
+    const bonus = Number(v.bonus || 0);
+    const total = sub + bonus;
+    return `
+      <div class="r-head">
+        <div>
+          <div class="r-org">HELPER PAYMENT RECEIPT</div>
+          <small>For domestic service</small>
+        </div>
+        <div class="r-meta">
+          <div><strong>Receipt No:</strong> ${v.receiptNo || '—'}</div>
+          <div><strong>Date:</strong> ${fmtDate(v.date) || fmtDate(new Date())}</div>
+        </div>
+      </div>
+
+      <div class="r-section">
+        <p style="margin:0 0 8px">Received with thanks by <strong>${v.helper || '—'}</strong> from <strong>${v.employer || '—'}</strong> a sum of</p>
+        <div style="font-size: 22px; font-weight: 800;">${fmtCurrency(total)}</div>
+        <p style="margin:8px 0 0; color:#4b5563; font-size: 12.5px"><em>(${numberToWords(total)} ${currency === 'INR' ? 'Rupees Only' : currency + ' Only'})</em></p>
+      </div>
+
+      <div class="r-section">
+        <div class="r-cols">
+          <div>
+            <h4>Service</h4><div><strong>${v.service || '—'}</strong></div>
+            <h4 style="margin-top:8px">Period</h4><div>${v.period || '—'}</div>
+          </div>
+          <div>
+            <h4>Rate basis</h4><div>${v.rateBasis || '—'}</div>
+            <h4 style="margin-top:8px">Units × Rate</h4><div>${units} × ${fmtCurrency(rate)} = ${fmtCurrency(sub)}</div>
+            ${bonus ? `<h4 style="margin-top:8px">Bonus / Tip</h4><div>${fmtCurrency(bonus)}</div>` : ''}
+          </div>
+        </div>
+      </div>
+
+      <div class="r-foot">
+        <div>Payment: <strong>${v.paymentMode || '—'}</strong></div>
+        <div class="sign-block"><div class="line">Helper's signature / thumb impression</div></div>
+      </div>
+    `;
+  }
+};
+</script>
+<script src="/assets/js/partials.js"></script>
+<script src="/assets/js/main.js"></script>
+<script src="/assets/js/generator.js"></script>
+</body>
+</html>

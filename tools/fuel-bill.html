@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Free Fuel Bill Generator (Petrol / Diesel / CNG PDF) — ReceiptForge</title>
+<meta name="description" content="Generate a petrol, diesel or CNG fuel bill with vehicle number, rate per litre and pump details. Free, instant PDF." />
+<link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg" />
+<link rel="canonical" href="https://receipts.devbench.co.in/tools/fuel-bill.html" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/style.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+<div id="rf-header"></div>
+
+<section class="page-hero">
+  <div class="container">
+    <div class="breadcrumb"><a href="/">Home</a> &nbsp;/&nbsp; <a href="/#tools">Tools</a> &nbsp;/&nbsp; Fuel Bill</div>
+    <h1>Fuel Bill Generator</h1>
+    <p>Petrol, diesel or CNG bill with pump name, vehicle number, rate per litre and quantity. Live preview, instant PDF.</p>
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="container">
+    <div class="tool-shell">
+      <form id="generator-form" class="panel" autocomplete="off">
+        <h2>Fuel bill details</h2>
+        <p class="sub">Auto-calculates total based on rate × litres.</p>
+        <div class="form-grid">
+          <div class="field"><label>Bill No.</label><input type="text" name="receiptNo" /></div>
+          <div class="field"><label>Date &amp; time</label><input type="datetime-local" name="datetime" /></div>
+
+          <div class="field"><label>Pump / Station name</label><input type="text" name="pumpName" value="HP Highway Filling Station" /></div>
+          <div class="field"><label>Pump address</label><input type="text" name="pumpAddr" value="NH-44, Bengaluru" /></div>
+
+          <div class="field"><label>Fuel type</label>
+            <select name="fuelType">
+              <option>Petrol</option><option>Diesel</option><option>CNG</option><option>Premium Petrol</option>
+            </select>
+          </div>
+          <div class="field"><label>Nozzle / FCC No.</label><input type="text" name="nozzle" value="N03" /></div>
+
+          <div class="field"><label>Vehicle number</label><input type="text" name="vehicleNo" value="KA-01-AB-1234" /></div>
+          <div class="field"><label>Driver / Customer</label><input type="text" name="customer" value="Self" /></div>
+
+          <div class="field"><label>Rate / unit</label><input type="number" name="rate" value="102.80" step="0.01" min="0" /></div>
+          <div class="field"><label>Quantity (Litres / kg)</label><input type="number" name="qty" value="35.50" step="0.01" min="0" /></div>
+
+          <div class="field"><label>Currency</label>
+            <select name="currency"><option value="INR">INR (₹)</option><option value="USD">USD ($)</option><option value="AED">AED (د.إ)</option></select>
+          </div>
+          <div class="field"><label>Payment mode</label>
+            <select name="paymentMode"><option>Cash</option><option>Card</option><option>UPI</option><option>Fleet Card</option></select>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" id="download-pdf" class="btn btn-primary">⬇ Download PDF</button>
+          <button type="button" id="print-receipt" class="btn btn-secondary">🖨 Print</button>
+          <button type="reset" id="reset-form" class="btn btn-ghost">Reset</button>
+        </div>
+      </form>
+
+      <div class="preview-wrap">
+        <div class="preview-shell">
+          <div class="preview-bar"><span>Live Preview</span><span class="badge">A4 · PDF-ready</span></div>
+          <div id="receipt" class="receipt"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div id="rf-footer"></div>
+
+<script>
+window.RF_CONFIG = {
+  prefix: 'FB',
+  filename: 'fuel-bill',
+  defaultCurrency: 'INR',
+  template: ({ v, fmtCurrency, fmtDate, currency }) => {
+    const rate = Number(v.rate || 0);
+    const qty = Number(v.qty || 0);
+    const total = +(rate * qty).toFixed(2);
+    let dt = v.datetime ? new Date(v.datetime) : new Date();
+    const dtStr = isNaN(dt) ? '' : dt.toLocaleString('en-IN');
+    return `
+      <div class="r-head">
+        <div>
+          <div class="r-org">${v.pumpName || 'Fuel Station'}</div>
+          <small>${v.pumpAddr || ''}</small>
+        </div>
+        <div class="r-meta">
+          <div><strong>Bill No:</strong> ${v.receiptNo || '—'}</div>
+          <div><strong>Date:</strong> ${dtStr}</div>
+        </div>
+      </div>
+
+      <div class="r-section">
+        <div class="r-cols">
+          <div>
+            <h4>Vehicle</h4>
+            <div><strong>${v.vehicleNo || '—'}</strong></div>
+            <h4 style="margin-top:8px">Customer</h4>
+            <div>${v.customer || '—'}</div>
+          </div>
+          <div>
+            <h4>Fuel</h4>
+            <div><strong>${v.fuelType || '—'}</strong></div>
+            <h4 style="margin-top:8px">Nozzle</h4>
+            <div>${v.nozzle || '—'}</div>
+          </div>
+        </div>
+      </div>
+
+      <table>
+        <thead><tr><th>Description</th><th style="text-align:right">Rate</th><th style="text-align:right">Qty</th><th style="text-align:right">Amount</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>${v.fuelType || 'Fuel'}</td>
+            <td style="text-align:right">${fmtCurrency(rate)}</td>
+            <td style="text-align:right">${qty}</td>
+            <td style="text-align:right">${fmtCurrency(total)}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="r-totals">
+        <div class="grand">Total: ${fmtCurrency(total)}</div>
+      </div>
+
+      <div class="r-foot">
+        <div>Payment: <strong>${v.paymentMode || '—'}</strong></div>
+        <div class="sign-block"><div class="line">Authorised Signatory</div></div>
+      </div>
+    `;
+  }
+};
+</script>
+<script src="/assets/js/partials.js"></script>
+<script src="/assets/js/main.js"></script>
+<script src="/assets/js/generator.js"></script>
+</body>
+</html>
