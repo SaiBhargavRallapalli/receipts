@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Free Delivery / Courier Invoice Generator (PDF) — ReceiptForge</title>
-<meta name="description" content="Delivery / courier invoice with pickup, drop, weight and freight charges. Free, instant PDF." />
+<title>Free Delivery / Tax Invoice Generator (PDF) — ReceiptForge</title>
+<meta name="description" content="Delivery / courier / e-commerce tax invoice with pickup, drop, items and GST split. Two templates: compact and detailed tax invoice. Free, instant PDF." />
 <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg" />
 <link rel="canonical" href="https://receipts.devbench.co.in/tools/delivery-invoice.html" />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -17,9 +17,9 @@
 
 <section class="page-hero">
   <div class="container">
-    <div class="breadcrumb"><a href="/">Home</a> &nbsp;/&nbsp; <a href="/#tools">Tools</a> &nbsp;/&nbsp; Delivery Invoice</div>
-    <h1>Delivery / Courier Invoice</h1>
-    <p>Generate a delivery or courier invoice with pickup, drop, weight, dimensions and freight charges.</p>
+    <div class="breadcrumb"><a href="/">Home</a> &nbsp;/&nbsp; <a href="/#tools">Tools</a> &nbsp;/&nbsp; Delivery / Tax Invoice</div>
+    <h1>Delivery / Tax Invoice Generator</h1>
+    <p>Build a courier waybill or a full GST tax invoice. Two layouts: compact freight-only and detailed multi-item tax invoice with CGST/SGST split.</p>
   </div>
 </section>
 
@@ -28,21 +28,69 @@
     <div class="tool-shell">
       <form id="generator-form" class="panel" autocomplete="off">
         <h2>Invoice details</h2>
+
+        <div class="logo-block">
+          <div class="head">
+            <span>Company logo (optional)</span>
+            <div class="actions"><button type="button" data-action="clear-logo">Clear</button></div>
+          </div>
+          <input type="file" name="logo" accept="image/*" />
+          <input type="url" name="logoUrl" placeholder="…or paste an image URL" />
+        </div>
+
         <div class="form-grid">
           <div class="field"><label>Invoice / AWB No.</label><input type="text" name="receiptNo" /></div>
           <div class="field"><label>Date</label><input type="date" name="date" /></div>
 
-          <div class="field"><label>Courier company</label><input type="text" name="seller" value="QuickShip Logistics" /></div>
-          <div class="field"><label>GSTIN</label><input type="text" name="gstin" value="29ABCDE1234F1Z5" /></div>
+          <div class="field"><label>Legal entity / Seller</label><input type="text" name="seller" value="Acme Logistics Pvt Ltd" /></div>
+          <div class="field"><label>Trade name (optional)</label><input type="text" name="tradeName" value="" /></div>
 
-          <div class="field full"><label>Courier address</label><input type="text" name="sellerAddr" value="Plot 8, Industrial Area Phase 1, Hyderabad 500032" /></div>
+          <div class="field full"><label>Seller address</label><input type="text" name="sellerAddr" value="Plot 8, Industrial Area Phase 1, Hyderabad 500032" /></div>
 
-          <div class="field full"><label>Pickup address</label><textarea name="pickup">Acme Traders, 21 MG Road, Bengaluru 560001</textarea></div>
-          <div class="field full"><label>Drop address</label><textarea name="drop">Mr. Rohit Sharma, 14 Sector 18, Noida 201301</textarea></div>
+          <div class="field full"><label>Pickup / Delivery From</label><textarea name="pickup">21 MG Road, Bengaluru 560001</textarea></div>
+          <div class="field full"><label>Drop / Delivery To</label><textarea name="drop">14 Sector 18, Noida 201301</textarea></div>
 
           <div class="field"><label>Sender</label><input type="text" name="sender" value="Acme Traders" /></div>
-          <div class="field"><label>Recipient</label><input type="text" name="receiver" value="Mr. Rohit Sharma" /></div>
+          <div class="field"><label>Recipient</label><input type="text" name="receiver" value="Rohit Sharma" /></div>
+        </div>
 
+        <div style="margin-top:14px">
+          <div class="toggle-row">
+            <span>Show tax IDs (GSTIN / PAN / CIN / FSSAI)</span>
+            <label class="switch"><input type="checkbox" data-toggle="tax-ids" checked /><span></span></label>
+          </div>
+          <div data-toggle-target="tax-ids">
+            <div class="form-grid">
+              <div class="field"><label>GSTIN</label><input type="text" name="gstin" value="29ABCDE1234F1Z5" /></div>
+              <div class="field"><label>PAN</label><input type="text" name="pan" value="ABCDE1234F" /></div>
+              <div class="field"><label>CIN</label><input type="text" name="cin" value="U72200KA2020PTC012345" /></div>
+              <div class="field"><label>HSN / SAC</label><input type="text" name="hsn" value="99676433" /></div>
+            </div>
+          </div>
+
+          <div class="toggle-row" style="margin-top:10px">
+            <span>Itemise (multiple line items)</span>
+            <label class="switch"><input type="checkbox" data-toggle="items" checked /><span></span></label>
+          </div>
+          <div data-toggle-target="items">
+            <div class="items-block">
+              <div class="head">
+                <h4>Line items</h4>
+                <button type="button" id="add-item" class="btn btn-secondary btn-sm">+ Add item</button>
+              </div>
+              <div id="item-list">
+                <div class="item-row">
+                  <input type="text" name="itemName[]" value="Men's Formal Shirt" />
+                  <input type="number" name="itemQty[]" value="2" min="0" step="any" />
+                  <input type="number" name="itemRate[]" value="200" min="0" step="any" />
+                  <button type="button" class="btn btn-ghost btn-sm">✕</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-grid" style="margin-top:14px">
           <div class="field"><label>Weight (kg)</label><input type="number" name="weight" value="2.5" min="0" step="0.01" /></div>
           <div class="field"><label>Dimensions (LxBxH cm)</label><input type="text" name="dims" value="30 × 20 × 15" /></div>
 
@@ -56,9 +104,14 @@
           <div class="field"><label>Freight charge</label><input type="number" name="freight" value="220" min="0" step="any" /></div>
           <div class="field"><label>Fuel surcharge</label><input type="number" name="fuel" value="40" min="0" step="any" /></div>
 
-          <div class="field"><label>Tax %</label><input type="number" name="taxPct" value="18" min="0" step="0.01" /></div>
+          <div class="field"><label>Discount</label><input type="number" name="discount" value="0" min="0" step="any" /></div>
+          <div class="field"><label>GST %</label><input type="number" name="taxPct" value="18" min="0" step="0.01" /></div>
+
           <div class="field"><label>Currency</label>
             <select name="currency"><option value="INR">INR (₹)</option><option value="USD">USD ($)</option></select>
+          </div>
+          <div class="field"><label>Payment status</label>
+            <select name="status"><option>Paid</option><option>Due</option><option>COD</option></select>
           </div>
         </div>
 
@@ -71,7 +124,8 @@
 
       <div class="preview-wrap">
         <div class="preview-shell">
-          <div class="preview-bar"><span>Live Preview</span><span class="badge">A4 · PDF-ready</span></div>
+          <div class="preview-bar"><span>Select template</span><span class="badge">A4 · PDF-ready</span></div>
+          <div id="template-tabs" class="template-tabs"></div>
           <div id="receipt" class="receipt"></div>
         </div>
       </div>
@@ -86,70 +140,195 @@ window.RF_CONFIG = {
   prefix: 'DLV',
   filename: 'delivery-invoice',
   defaultCurrency: 'INR',
-  template: ({ v, fmtCurrency, fmtDate }) => {
-    const freight = Number(v.freight || 0);
-    const fuel = Number(v.fuel || 0);
-    const sub = freight + fuel;
-    const taxPct = Number(v.taxPct || 0);
-    const tax = +(sub * taxPct / 100).toFixed(2);
-    const total = +(sub + tax).toFixed(2);
-    return `
-      <div class="r-head">
-        <div>
-          <div class="r-org">${v.seller || 'Courier Co.'}</div>
-          <small>${v.sellerAddr || ''}</small>
-          ${v.gstin ? `<small>GSTIN: <strong>${v.gstin}</strong></small>` : ''}
-        </div>
-        <div class="r-meta">
-          <div><strong>AWB / Inv:</strong> ${v.receiptNo || '—'}</div>
-          <div><strong>Date:</strong> ${fmtDate(v.date) || fmtDate(new Date())}</div>
-          <div><strong>Service:</strong> ${v.service || '—'} · ${v.mode || ''}</div>
-        </div>
-      </div>
-
-      <div class="r-section">
-        <div class="r-cols">
-          <div>
-            <h4>From (Sender)</h4>
-            <div><strong>${v.sender || '—'}</strong></div>
-            <div style="white-space:pre-line">${v.pickup || ''}</div>
+  itemized: true,
+  templates: [
+    {
+      name: 'Freight (Compact)',
+      style: '',
+      render: ({ v, items, subtotal, fmtCurrency, fmtDate }) => {
+        const freight = Number(v.freight || 0);
+        const fuel = Number(v.fuel || 0);
+        const itemsSub = subtotal; // from itemized engine
+        const subSum = freight + fuel + itemsSub;
+        const discount = Number(v.discount || 0);
+        const taxPct = Number(v.taxPct || 0);
+        const taxableBase = Math.max(0, subSum - discount);
+        const tax = +(taxableBase * taxPct / 100).toFixed(2);
+        const total = +(taxableBase + tax).toFixed(2);
+        return `
+          <div class="r-head">
+            <div>
+              ${v.logoUrl ? `<img src="${v.logoUrl}" alt="" style="max-height:48px; margin-bottom:8px;" crossorigin="anonymous">` : ''}
+              <div class="r-org">${v.tradeName || v.seller || 'Courier Co.'}</div>
+              <small>${v.sellerAddr || ''}</small>
+              ${v.gstin ? `<small>GSTIN: <strong>${v.gstin}</strong></small>` : ''}
+            </div>
+            <div class="r-meta">
+              <div><strong>AWB / Inv:</strong> ${v.receiptNo || '—'}</div>
+              <div><strong>Date:</strong> ${fmtDate(v.date) || fmtDate(new Date())}</div>
+              <div><strong>Service:</strong> ${v.service || '—'} · ${v.mode || ''}</div>
+              <div style="margin-top:4px"><span class="stamp" style="transform:none; font-size:10px; padding:2px 8px">${(v.status||'').toUpperCase()}</span></div>
+            </div>
           </div>
-          <div>
-            <h4>To (Recipient)</h4>
-            <div><strong>${v.receiver || '—'}</strong></div>
-            <div style="white-space:pre-line">${v.drop || ''}</div>
+
+          <div class="r-section">
+            <div class="r-cols">
+              <div>
+                <h4>From (Sender)</h4>
+                <div><strong>${v.sender || '—'}</strong></div>
+                <div style="white-space:pre-line">${v.pickup || ''}</div>
+              </div>
+              <div>
+                <h4>To (Recipient)</h4>
+                <div><strong>${v.receiver || '—'}</strong></div>
+                <div style="white-space:pre-line">${v.drop || ''}</div>
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
 
-      <div class="r-section">
-        <div class="r-cols">
-          <div><h4>Weight</h4><div>${v.weight || '—'} kg</div></div>
-          <div><h4>Dimensions</h4><div>${v.dims || '—'}</div></div>
-        </div>
-      </div>
+          <div class="r-section">
+            <div class="r-cols">
+              <div><h4>Weight</h4><div>${v.weight || '—'} kg</div></div>
+              <div><h4>Dimensions</h4><div>${v.dims || '—'}</div></div>
+            </div>
+          </div>
 
-      <table>
-        <thead><tr><th>Description</th><th style="text-align:right">Amount</th></tr></thead>
-        <tbody>
-          <tr><td>Freight charge</td><td style="text-align:right">${fmtCurrency(freight)}</td></tr>
-          ${fuel ? `<tr><td>Fuel surcharge</td><td style="text-align:right">${fmtCurrency(fuel)}</td></tr>` : ''}
-          ${tax ? `<tr><td>GST (${taxPct}%)</td><td style="text-align:right">${fmtCurrency(tax)}</td></tr>` : ''}
-        </tbody>
-      </table>
+          <table>
+            <thead><tr><th>Description</th><th style="text-align:right">Amount</th></tr></thead>
+            <tbody>
+              ${items.length ? items.map(it => `<tr><td>${it.qty || ''} × ${it.name || '—'}</td><td style="text-align:right">${fmtCurrency(it.amount)}</td></tr>`).join('') : ''}
+              <tr><td>Freight charge</td><td style="text-align:right">${fmtCurrency(freight)}</td></tr>
+              ${fuel ? `<tr><td>Fuel surcharge</td><td style="text-align:right">${fmtCurrency(fuel)}</td></tr>` : ''}
+              ${discount ? `<tr><td>Discount</td><td style="text-align:right">− ${fmtCurrency(discount)}</td></tr>` : ''}
+              ${tax ? `<tr><td>GST (${taxPct}%)</td><td style="text-align:right">${fmtCurrency(tax)}</td></tr>` : ''}
+            </tbody>
+          </table>
 
-      <div class="r-totals"><div class="grand">Total: ${fmtCurrency(total)}</div></div>
+          <div class="r-totals"><div class="grand">Total: ${fmtCurrency(total)}</div></div>
 
-      <div class="r-foot">
-        <div style="font-size:11.5px;color:#6b7280">Goods accepted at sender's risk. Subject to standard carrier terms.</div>
-        <div class="sign-block"><div class="line">Authorised Signatory</div></div>
-      </div>
-    `;
-  }
+          <div class="r-foot">
+            <div style="font-size:11.5px;color:#6b7280">Goods accepted at sender's risk. Subject to standard carrier terms.</div>
+            <div class="sign-block"><div class="line">Authorised Signatory</div></div>
+          </div>
+        `;
+      }
+    },
+    {
+      name: 'Tax Invoice',
+      style: '',
+      render: ({ v, items, subtotal, fmtCurrency, fmtDate }) => {
+        const discount = Number(v.discount || 0);
+        const taxable = Math.max(0, subtotal - discount);
+        const taxPct = Number(v.taxPct || 0);
+        const cgst = +(taxable * (taxPct/2) / 100).toFixed(2);
+        const sgst = +(taxable * (taxPct/2) / 100).toFixed(2);
+        const total = +(taxable + cgst + sgst).toFixed(2);
+        return `
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom: 18px;">
+            <div>
+              ${v.logoUrl ? `<img src="${v.logoUrl}" alt="" style="max-height:48px;" crossorigin="anonymous">` : `<div style="font-size:22px; font-weight:800;">${v.tradeName || v.seller || ''}</div>`}
+            </div>
+            <div style="text-align:right">
+              <div style="display:inline-block; background:#f1f5f9; padding:6px 14px; border-radius:6px; font-weight:800; letter-spacing:.1em;">INVOICE</div>
+              <div style="margin-top:6px; font-size:12.5px;"><strong>Invoice no.:</strong> ${v.receiptNo || '—'}</div>
+              <div style="font-size:12.5px;"><strong>Date:</strong> ${fmtDate(v.date) || fmtDate(new Date())}</div>
+            </div>
+          </div>
+
+          <div style="text-align:center; font-weight:700; margin-bottom: 14px;">
+            Tax Invoice<br/>
+            <span style="font-size:12px; font-weight:500; color:#6b7280">ORIGINAL For Recipient</span>
+          </div>
+
+          <div style="font-size:13px; line-height:1.65; margin-bottom: 14px;">
+            <strong>Tax Invoice on behalf of —</strong><br/>
+            <strong>Legal Entity Name :</strong> ${v.seller || '—'}<br/>
+            ${v.tradeName ? `<strong>Trade Name :</strong> ${v.tradeName}<br/>` : ''}
+            <strong>Address :</strong> ${v.sellerAddr || '—'}<br/>
+            ${v.gstin ? `<strong>GSTIN :</strong> ${v.gstin}<br/>` : ''}
+            ${v.hsn ? `<strong>HSN / SAC :</strong> ${v.hsn}<br/>` : ''}
+          </div>
+
+          <div style="font-size:13px; line-height:1.65; margin-bottom: 14px;">
+            <strong>Customer Name :</strong> ${v.receiver || '—'}<br/>
+            <strong>Delivery Address :</strong> ${(v.drop || '').replace(/\n/g, ', ')}<br/>
+          </div>
+
+          <table>
+            <thead>
+              <tr>
+                <th style="text-align:left">Particulars</th>
+                <th style="text-align:right">Unit Price</th>
+                <th style="text-align:right">Gross</th>
+                <th style="text-align:right">Discount</th>
+                <th style="text-align:right">Net</th>
+                <th style="text-align:right">CGST (${(taxPct/2).toFixed(0)}%)</th>
+                <th style="text-align:right">SGST (${(taxPct/2).toFixed(0)}%)</th>
+                <th style="text-align:right">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${items.length ? items.map(it => {
+                const itemCgst = +(it.amount * (taxPct/2) / 100).toFixed(2);
+                const itemSgst = +(it.amount * (taxPct/2) / 100).toFixed(2);
+                const itemTotal = +(it.amount + itemCgst + itemSgst).toFixed(2);
+                return `<tr>
+                  <td>${it.qty || ''} × ${it.name || '—'}</td>
+                  <td style="text-align:right">${fmtCurrency(it.rate)}</td>
+                  <td style="text-align:right">${fmtCurrency(it.amount)}</td>
+                  <td style="text-align:right">${fmtCurrency(0)}</td>
+                  <td style="text-align:right">${fmtCurrency(it.amount)}</td>
+                  <td style="text-align:right">${fmtCurrency(itemCgst)}</td>
+                  <td style="text-align:right">${fmtCurrency(itemSgst)}</td>
+                  <td style="text-align:right">${fmtCurrency(itemTotal)}</td>
+                </tr>`;
+              }).join('') : `<tr><td colspan="8" style="text-align:center;color:#9ca3af">Add at least one line item.</td></tr>`}
+              <tr style="font-weight:700; background:#f8fafc;">
+                <td>Item(s) Total</td>
+                <td></td>
+                <td style="text-align:right">${fmtCurrency(subtotal)}</td>
+                <td style="text-align:right">${fmtCurrency(discount)}</td>
+                <td style="text-align:right">${fmtCurrency(taxable)}</td>
+                <td style="text-align:right">${fmtCurrency(cgst)}</td>
+                <td style="text-align:right">${fmtCurrency(sgst)}</td>
+                <td style="text-align:right">${fmtCurrency(total)}</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div style="display:flex; justify-content:space-between; margin-top:12px; font-size:13px;">
+            <div></div>
+            <div style="border-top:1px solid #111827; padding-top:6px; min-width:200px; text-align:right; font-weight:700;">
+              Total Value: ${fmtCurrency(total)}
+            </div>
+          </div>
+
+          <p style="margin-top: 16px; font-size: 12.5px;">
+            Amount <strong>${fmtCurrency(total)}</strong> ${v.status === 'Paid' ? 'settled through digital mode / payment received.' : 'payable as per stated terms.'}<br/>
+            Supply attracts reverse charge : No
+          </p>
+
+          <div class="r-foot" style="margin-top:40px;">
+            <div style="font-size:12.5px;">
+              <strong>${(v.seller || '').toUpperCase()}</strong><br/>
+              ${v.pan ? `PAN : ${v.pan}<br/>` : ''}
+              ${v.cin ? `CIN : ${v.cin}<br/>` : ''}
+              ${v.gstin ? `GST : ${v.gstin}` : ''}
+            </div>
+            <div class="sign-block">
+              <div style="height:36px"></div>
+              <div class="line">Authorised Signatory</div>
+            </div>
+          </div>
+        `;
+      }
+    }
+  ]
 };
 </script>
 <script src="/assets/js/partials.js"></script>
 <script src="/assets/js/main.js"></script>
 <script src="/assets/js/generator.js"></script>
+<script defer src="/_vercel/insights/script.js"></script>
 </body>
 </html>

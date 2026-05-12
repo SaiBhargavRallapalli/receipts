@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Free Book Invoice Generator (Itemised PDF) — ReceiptForge</title>
-<meta name="description" content="Generate an itemised book / stationery invoice with multiple line items, tax and discount. Free, instant PDF." />
+<meta name="description" content="Itemised book / stationery invoice with multiple line items, tax and discount. Two templates: modern A4 or thermal counter slip. Free, instant PDF." />
 <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg" />
 <link rel="canonical" href="https://receipts.devbench.co.in/tools/book-invoice.html" />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -19,7 +19,7 @@
   <div class="container">
     <div class="breadcrumb"><a href="/">Home</a> &nbsp;/&nbsp; <a href="/#tools">Tools</a> &nbsp;/&nbsp; Book Invoice</div>
     <h1>Book Invoice Generator</h1>
-    <p>Itemised book / stationery invoice. Add as many line items as you need; totals update live.</p>
+    <p>Itemised book or stationery invoice. Choose between a modern A4 layout and a thermal retail counter slip.</p>
   </div>
 </section>
 
@@ -28,6 +28,16 @@
     <div class="tool-shell">
       <form id="generator-form" class="panel" autocomplete="off">
         <h2>Invoice details</h2>
+
+        <div class="logo-block">
+          <div class="head">
+            <span>Store logo (optional)</span>
+            <div class="actions"><button type="button" data-action="clear-logo">Clear</button></div>
+          </div>
+          <input type="file" name="logo" accept="image/*" />
+          <input type="url" name="logoUrl" placeholder="…or paste an image URL" />
+        </div>
+
         <div class="form-grid">
           <div class="field"><label>Invoice No.</label><input type="text" name="receiptNo" /></div>
           <div class="field"><label>Invoice date</label><input type="date" name="date" /></div>
@@ -37,18 +47,18 @@
 
           <div class="field full"><label>Seller address</label><input type="text" name="sellerAddr" value="22 MG Road, Pune 411001" /></div>
 
-          <div class="field"><label>Buyer</label><input type="text" name="customer" value="Mr. Rohit Sharma" /></div>
+          <div class="field"><label>Buyer</label><input type="text" name="customer" value="Rohit Sharma" /></div>
           <div class="field"><label>Buyer contact</label><input type="text" name="buyerContact" value="+91 98xx-xx5678" /></div>
         </div>
 
-        <div class="items-block">
+        <div class="items-block" style="margin-top:14px">
           <div class="head">
             <h4>Line items</h4>
             <button type="button" id="add-item" class="btn btn-secondary btn-sm">+ Add item</button>
           </div>
           <div id="item-list">
             <div class="item-row">
-              <input type="text" name="itemName[]" value="Atomic Habits — James Clear" />
+              <input type="text" name="itemName[]" value="Atomic Habits" />
               <input type="number" name="itemQty[]" value="1" min="0" step="any" />
               <input type="number" name="itemRate[]" value="499" min="0" step="any" />
               <button type="button" class="btn btn-ghost btn-sm">✕</button>
@@ -71,6 +81,9 @@
           <div class="field"><label>Payment mode</label>
             <select name="paymentMode"><option>UPI</option><option>Card</option><option>Cash</option><option>Bank Transfer</option></select>
           </div>
+          <div class="field full"><label>Footer note (thermal only)</label>
+            <input type="text" name="bottomText" value="Thank you for shopping with us · Visit again" />
+          </div>
         </div>
 
         <div class="form-actions">
@@ -82,7 +95,8 @@
 
       <div class="preview-wrap">
         <div class="preview-shell">
-          <div class="preview-bar"><span>Live Preview</span><span class="badge">A4 · PDF-ready</span></div>
+          <div class="preview-bar"><span>Select template</span><span class="badge">A4 · PDF-ready</span></div>
+          <div id="template-tabs" class="template-tabs"></div>
           <div id="receipt" class="receipt"></div>
         </div>
       </div>
@@ -98,55 +112,101 @@ window.RF_CONFIG = {
   filename: 'book-invoice',
   defaultCurrency: 'INR',
   itemized: true,
-  template: ({ v, items, subtotal, taxAmt, taxPct, discount, grand, fmtCurrency, fmtDate }) => `
-    <div class="r-head">
-      <div>
-        <div class="r-org">${v.seller || 'Bookstore'}</div>
-        <small>${v.sellerAddr || ''}</small>
-        ${v.gstin ? `<small>GSTIN: <strong>${v.gstin}</strong></small>` : ''}
-      </div>
-      <div class="r-meta">
-        <div><strong>Invoice:</strong> ${v.receiptNo || '—'}</div>
-        <div><strong>Date:</strong> ${fmtDate(v.date) || fmtDate(new Date())}</div>
-      </div>
-    </div>
+  templates: [
+    {
+      name: 'Modern',
+      style: '',
+      render: ({ v, items, subtotal, taxAmt, taxPct, discount, grand, fmtCurrency, fmtDate }) => `
+        <div class="r-head">
+          <div>
+            ${v.logoUrl ? `<img src="${v.logoUrl}" alt="" style="max-height:48px; margin-bottom:6px;" crossorigin="anonymous">` : ''}
+            <div class="r-org">${v.seller || 'Bookstore'}</div>
+            <small>${v.sellerAddr || ''}</small>
+            ${v.gstin ? `<small>GSTIN: <strong>${v.gstin}</strong></small>` : ''}
+          </div>
+          <div class="r-meta">
+            <div><strong>Invoice:</strong> ${v.receiptNo || '—'}</div>
+            <div><strong>Date:</strong> ${fmtDate(v.date) || fmtDate(new Date())}</div>
+          </div>
+        </div>
 
-    <div class="r-section">
-      <div class="r-cols">
-        <div><h4>Buyer</h4><div><strong>${v.customer || '—'}</strong></div></div>
-        <div><h4>Contact</h4><div>${v.buyerContact || '—'}</div></div>
-      </div>
-    </div>
+        <div class="r-section">
+          <div class="r-cols">
+            <div><h4>Buyer</h4><div><strong>${v.customer || '—'}</strong></div></div>
+            <div><h4>Contact</h4><div>${v.buyerContact || '—'}</div></div>
+          </div>
+        </div>
 
-    <table>
-      <thead><tr><th>Description</th><th style="text-align:right">Qty</th><th style="text-align:right">Rate</th><th style="text-align:right">Amount</th></tr></thead>
-      <tbody>
-        ${items.length ? items.map(it => `
-          <tr>
-            <td>${it.name || '—'}</td>
-            <td style="text-align:right">${it.qty}</td>
-            <td style="text-align:right">${fmtCurrency(it.rate)}</td>
-            <td style="text-align:right">${fmtCurrency(it.amount)}</td>
-          </tr>`).join('') : `<tr><td colspan="4" style="color:#9ca3af">Add line items…</td></tr>`}
-      </tbody>
-      <tfoot>
-        <tr><td colspan="3" style="text-align:right">Subtotal</td><td style="text-align:right">${fmtCurrency(subtotal)}</td></tr>
-        ${taxPct ? `<tr><td colspan="3" style="text-align:right">Tax (${taxPct}%)</td><td style="text-align:right">${fmtCurrency(taxAmt)}</td></tr>` : ''}
-        ${discount ? `<tr><td colspan="3" style="text-align:right">Discount</td><td style="text-align:right">− ${fmtCurrency(discount)}</td></tr>` : ''}
-      </tfoot>
-    </table>
+        <table>
+          <thead><tr><th>Description</th><th style="text-align:right">Qty</th><th style="text-align:right">Rate</th><th style="text-align:right">Amount</th></tr></thead>
+          <tbody>
+            ${items.length ? items.map(it => `
+              <tr><td>${it.name || '—'}</td><td style="text-align:right">${it.qty}</td><td style="text-align:right">${fmtCurrency(it.rate)}</td><td style="text-align:right">${fmtCurrency(it.amount)}</td></tr>`).join('')
+              : `<tr><td colspan="4" style="color:#9ca3af">Add line items…</td></tr>`}
+          </tbody>
+          <tfoot>
+            <tr><td colspan="3" style="text-align:right">Subtotal</td><td style="text-align:right">${fmtCurrency(subtotal)}</td></tr>
+            ${taxPct ? `<tr><td colspan="3" style="text-align:right">Tax (${taxPct}%)</td><td style="text-align:right">${fmtCurrency(taxAmt)}</td></tr>` : ''}
+            ${discount ? `<tr><td colspan="3" style="text-align:right">Discount</td><td style="text-align:right">− ${fmtCurrency(discount)}</td></tr>` : ''}
+          </tfoot>
+        </table>
 
-    <div class="r-totals"><div class="grand">Total: ${fmtCurrency(grand)}</div></div>
+        <div class="r-totals"><div class="grand">Total: ${fmtCurrency(grand)}</div></div>
 
-    <div class="r-foot">
-      <div>Payment: <strong>${v.paymentMode || '—'}</strong></div>
-      <div class="sign-block"><div class="line">For ${v.seller || ''}</div></div>
-    </div>
-  `
+        <div class="r-foot">
+          <div>Payment: <strong>${v.paymentMode || '—'}</strong></div>
+          <div class="sign-block"><div class="line">For ${v.seller || ''}</div></div>
+        </div>
+      `
+    },
+    {
+      name: 'Thermal counter',
+      style: 'thermal',
+      render: ({ v, items, subtotal, taxAmt, taxPct, discount, grand, fmtCurrency }) => {
+        const d = v.date ? new Date(v.date) : new Date();
+        const datePart = d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+        return `
+          <div class="r-head">
+            ${v.logoUrl ? `<img src="${v.logoUrl}" alt="" style="max-height:42px; margin:0 auto 6px; display:block;" crossorigin="anonymous">` : ''}
+            <div class="r-org">${v.seller || ''}</div>
+            <small>${v.sellerAddr || ''}</small>
+          </div>
+          <div class="dashed"></div>
+          <div class="kv"><span>Bill No.:</span><span>${v.receiptNo || '—'}</span></div>
+          <div class="kv"><span>Date:</span><span>${datePart}</span></div>
+          ${v.customer ? `<div class="kv"><span>Buyer:</span><span>${v.customer}</span></div>` : ''}
+          <div class="dashed"></div>
+          <table>
+            <thead><tr><th style="text-align:left">Item</th><th style="text-align:right">Qty</th><th style="text-align:right">Rate</th><th style="text-align:right">Amt</th></tr></thead>
+            <tbody>
+              ${items.length ? items.map(it => `
+                <tr>
+                  <td>${(it.name || '').slice(0,18)}</td>
+                  <td style="text-align:right">${it.qty}</td>
+                  <td style="text-align:right">${(it.rate||0).toFixed(2)}</td>
+                  <td style="text-align:right">${(it.amount||0).toFixed(2)}</td>
+                </tr>`).join('') : `<tr><td colspan="4" style="text-align:center; color:#9ca3af">— no items —</td></tr>`}
+            </tbody>
+          </table>
+          <div class="dashed"></div>
+          <div class="kv"><span>Subtotal:</span><span>${subtotal.toFixed(2)}</span></div>
+          ${taxPct ? `<div class="kv"><span>Tax ${taxPct}%:</span><span>${taxAmt.toFixed(2)}</span></div>` : ''}
+          ${discount ? `<div class="kv"><span>Discount:</span><span>− ${discount.toFixed(2)}</span></div>` : ''}
+          <div class="r-totals"><div class="grand">Total: ${fmtCurrency(grand)}</div></div>
+          <div class="dashed"></div>
+          <div class="kv"><span>Mode:</span><span>${v.paymentMode || '—'}</span></div>
+          ${v.gstin ? `<div class="kv"><span>GST:</span><span>${v.gstin}</span></div>` : ''}
+          <div class="dashed"></div>
+          <div class="r-foot center">${v.bottomText || 'Thank you · Visit again'}</div>
+        `;
+      }
+    }
+  ]
 };
 </script>
 <script src="/assets/js/partials.js"></script>
 <script src="/assets/js/main.js"></script>
 <script src="/assets/js/generator.js"></script>
+<script defer src="/_vercel/insights/script.js"></script>
 </body>
 </html>

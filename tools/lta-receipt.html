@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Free LTA Receipt Generator (Travel Allowance PDF) — ReceiptForge</title>
-<meta name="description" content="Generate a Leave Travel Allowance receipt with route, dates, passengers and fare. Free, instant PDF." />
+<meta name="description" content="Leave Travel Allowance receipt with route, dates, passengers and fare. Two templates: modern itemised or classic acknowledgment. Free, instant PDF." />
 <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg" />
 <link rel="canonical" href="https://receipts.devbench.co.in/tools/lta-receipt.html" />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -19,7 +19,7 @@
   <div class="container">
     <div class="breadcrumb"><a href="/">Home</a> &nbsp;/&nbsp; <a href="/#tools">Tools</a> &nbsp;/&nbsp; LTA Receipt</div>
     <h1>LTA Receipt Generator</h1>
-    <p>Leave Travel Allowance receipt for tax claims with route, dates, passengers and fare breakdown.</p>
+    <p>Leave Travel Allowance receipt with route, dates, passengers and fare breakdown. Pick the modern itemised view or the classic acknowledgment letter.</p>
   </div>
 </section>
 
@@ -28,12 +28,22 @@
     <div class="tool-shell">
       <form id="generator-form" class="panel" autocomplete="off">
         <h2>LTA details</h2>
+
+        <div class="logo-block">
+          <div class="head">
+            <span>Operator logo (optional)</span>
+            <div class="actions"><button type="button" data-action="clear-logo">Clear</button></div>
+          </div>
+          <input type="file" name="logo" accept="image/*" />
+          <input type="url" name="logoUrl" placeholder="…or paste an image URL" />
+        </div>
+
         <div class="form-grid">
           <div class="field"><label>Receipt No.</label><input type="text" name="receiptNo" /></div>
           <div class="field"><label>Issue date</label><input type="date" name="date" /></div>
 
           <div class="field"><label>Issued by (operator / agency)</label><input type="text" name="operator" value="BharatTrip Holidays" /></div>
-          <div class="field"><label>Passenger / Employee</label><input type="text" name="passenger" value="Mr. Rohit Sharma" /></div>
+          <div class="field"><label>Passenger / Employee</label><input type="text" name="passenger" value="Rohit Sharma" /></div>
 
           <div class="field"><label>From</label><input type="text" name="from" value="Bengaluru (BLR)" /></div>
           <div class="field"><label>To</label><input type="text" name="to" value="Goa (GOI)" /></div>
@@ -63,7 +73,8 @@
 
       <div class="preview-wrap">
         <div class="preview-shell">
-          <div class="preview-bar"><span>Live Preview</span><span class="badge">A4 · PDF-ready</span></div>
+          <div class="preview-bar"><span>Select template</span><span class="badge">A4 · PDF-ready</span></div>
+          <div id="template-tabs" class="template-tabs"></div>
           <div id="receipt" class="receipt"></div>
         </div>
       </div>
@@ -74,74 +85,129 @@
 <div id="rf-footer"></div>
 
 <script>
+const ltaTotals = (v) => {
+  const pax = Number(v.pax || 0);
+  const fare = Number(v.farePax || 0);
+  const subtotal = pax * fare;
+  const taxPct = Number(v.taxPct || 0);
+  const tax = +(subtotal * taxPct / 100).toFixed(2);
+  const total = +(subtotal + tax).toFixed(2);
+  return { pax, fare, subtotal, taxPct, tax, total };
+};
+
 window.RF_CONFIG = {
   prefix: 'LTA',
   filename: 'lta-receipt',
   defaultCurrency: 'INR',
-  template: ({ v, fmtCurrency, fmtDate, currency }) => {
-    const pax = Number(v.pax || 0);
-    const fare = Number(v.farePax || 0);
-    const subtotal = pax * fare;
-    const taxPct = Number(v.taxPct || 0);
-    const tax = +(subtotal * taxPct / 100).toFixed(2);
-    const total = +(subtotal + tax).toFixed(2);
-    return `
-      <div class="r-head">
-        <div>
-          <div class="r-org">${v.operator || 'Travel Operator'}</div>
-          <small>Leave Travel Allowance (LTA) Receipt</small>
-        </div>
-        <div class="r-meta">
-          <div><strong>Receipt No:</strong> ${v.receiptNo || '—'}</div>
-          <div><strong>Date:</strong> ${fmtDate(v.date) || fmtDate(new Date())}</div>
-        </div>
-      </div>
-
-      <div class="r-section">
-        <div class="r-cols">
-          <div><h4>Passenger</h4><div><strong>${v.passenger || '—'}</strong></div></div>
-          <div><h4>Mode</h4><div><strong>${v.mode || '—'}</strong> · ${v.class || ''}</div></div>
-        </div>
-      </div>
-
-      <div class="r-section">
-        <div class="r-cols">
-          <div>
-            <h4>From</h4><div>${v.from || '—'}</div>
-            <h4 style="margin-top:8px">Onward date</h4><div>${fmtDate(v.onward) || '—'}</div>
+  templates: [
+    {
+      name: 'Modern',
+      style: '',
+      render: ({ v, fmtCurrency, fmtDate }) => {
+        const { pax, fare, subtotal, taxPct, tax, total } = ltaTotals(v);
+        return `
+          <div class="r-head">
+            <div>
+              ${v.logoUrl ? `<img src="${v.logoUrl}" alt="" style="max-height:46px; margin-bottom:6px;" crossorigin="anonymous">` : ''}
+              <div class="r-org">${v.operator || 'Travel Operator'}</div>
+              <small>Leave Travel Allowance (LTA) Receipt</small>
+            </div>
+            <div class="r-meta">
+              <div><strong>Receipt No:</strong> ${v.receiptNo || '—'}</div>
+              <div><strong>Date:</strong> ${fmtDate(v.date) || fmtDate(new Date())}</div>
+            </div>
           </div>
-          <div>
-            <h4>To</h4><div>${v.to || '—'}</div>
-            <h4 style="margin-top:8px">Return date</h4><div>${fmtDate(v.return) || '—'}</div>
+
+          <div class="r-section">
+            <div class="r-cols">
+              <div><h4>Passenger</h4><div><strong>${v.passenger || '—'}</strong></div></div>
+              <div><h4>Mode</h4><div><strong>${v.mode || '—'}</strong> · ${v.class || ''}</div></div>
+            </div>
           </div>
-        </div>
-      </div>
 
-      <table>
-        <thead><tr><th>Description</th><th style="text-align:right">Pax</th><th style="text-align:right">Fare</th><th style="text-align:right">Amount</th></tr></thead>
-        <tbody>
-          <tr><td>${v.from || ''} → ${v.to || ''} (${v.mode || ''}, ${v.class || ''})</td>
-              <td style="text-align:right">${pax}</td>
-              <td style="text-align:right">${fmtCurrency(fare)}</td>
-              <td style="text-align:right">${fmtCurrency(subtotal)}</td></tr>
-        </tbody>
-        <tfoot>
-          <tr><td colspan="3" style="text-align:right">Tax (${taxPct}%)</td><td style="text-align:right">${fmtCurrency(tax)}</td></tr>
-        </tfoot>
-      </table>
+          <div class="r-section">
+            <div class="r-cols">
+              <div>
+                <h4>From</h4><div>${v.from || '—'}</div>
+                <h4 style="margin-top:8px">Onward date</h4><div>${fmtDate(v.onward) || '—'}</div>
+              </div>
+              <div>
+                <h4>To</h4><div>${v.to || '—'}</div>
+                <h4 style="margin-top:8px">Return date</h4><div>${fmtDate(v.return) || '—'}</div>
+              </div>
+            </div>
+          </div>
 
-      <div class="r-totals"><div class="grand">Total: ${fmtCurrency(total)}</div></div>
+          <table>
+            <thead><tr><th>Description</th><th style="text-align:right">Pax</th><th style="text-align:right">Fare</th><th style="text-align:right">Amount</th></tr></thead>
+            <tbody>
+              <tr><td>${v.from || ''} → ${v.to || ''} (${v.mode || ''}, ${v.class || ''})</td>
+                  <td style="text-align:right">${pax}</td>
+                  <td style="text-align:right">${fmtCurrency(fare)}</td>
+                  <td style="text-align:right">${fmtCurrency(subtotal)}</td></tr>
+            </tbody>
+            <tfoot>
+              <tr><td colspan="3" style="text-align:right">Tax (${taxPct}%)</td><td style="text-align:right">${fmtCurrency(tax)}</td></tr>
+            </tfoot>
+          </table>
 
-      <div class="r-foot">
-        <div style="max-width:60%;font-size:11.5px;color:#6b7280">Issued for LTA / tax purposes. Subject to applicable employer policy and IT Act rules.</div>
-        <div class="sign-block"><div class="line">Authorised Signatory</div></div>
-      </div>
-    `;
-  }
+          <div class="r-totals"><div class="grand">Total: ${fmtCurrency(total)}</div></div>
+
+          <div class="r-foot">
+            <div style="max-width:60%;font-size:11.5px;color:#6b7280">Issued for LTA / tax purposes. Subject to applicable employer policy and IT Act rules.</div>
+            <div class="sign-block"><div class="line">Authorised Signatory</div></div>
+          </div>
+        `;
+      }
+    },
+    {
+      name: 'Classic acknowledgment',
+      style: 'classic',
+      render: ({ v, fmtCurrency, fmtDate, numberToWords, currency }) => {
+        const { total } = ltaTotals(v);
+        return `
+          <div class="r-head">
+            <div>
+              ${v.logoUrl ? `<img src="${v.logoUrl}" alt="" style="max-height:48px; margin-bottom:6px;" crossorigin="anonymous">` : ''}
+              <div class="r-org">${v.operator || 'Travel Operator'}</div>
+              <small>Leave Travel Allowance Acknowledgment</small>
+            </div>
+            <div class="r-meta">
+              <div><strong>Receipt No:</strong> ${v.receiptNo || '—'}</div>
+              <div><strong>Date:</strong> ${fmtDate(v.date) || fmtDate(new Date())}</div>
+            </div>
+          </div>
+
+          <p style="margin: 22px 0 16px; font-size: 15px; line-height: 1.8;">
+            This is to acknowledge receipt of <strong>${fmtCurrency(total)}</strong>
+            <em>(${numberToWords(total)} ${currency === 'INR' ? 'Rupees Only' : currency + ' Only'})</em>
+            from <strong>${v.passenger || '—'}</strong> against travel booked on the route
+            <strong>${v.from || ''} → ${v.to || ''}</strong> by <strong>${v.mode || ''}</strong>
+            (${v.class || ''}) for <strong>${v.pax || 0}</strong> passenger(s),
+            onward <strong>${fmtDate(v.onward) || '—'}</strong>${v.return ? ` and return <strong>${fmtDate(v.return)}</strong>` : ''}.
+          </p>
+
+          <p style="font-size: 13px; color:#4b5563;">
+            This document is issued solely for the purpose of LTA exemption under the Income Tax Act.
+          </p>
+
+          <div class="r-foot" style="margin-top: 40px;">
+            <div></div>
+            <div style="text-align:right">
+              <div style="border-top:1px solid #111827; padding-top:6px; width: 220px; margin-left:auto; font-size: 13px;">
+                <strong>${v.operator || 'Operator'}</strong> <span style="color:#6b7280">(Authorised Signatory)</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+    }
+  ]
 };
 </script>
 <script src="/assets/js/partials.js"></script>
 <script src="/assets/js/main.js"></script>
 <script src="/assets/js/generator.js"></script>
+<script defer src="/_vercel/insights/script.js"></script>
 </body>
 </html>

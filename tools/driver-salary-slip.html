@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Free Driver Salary Slip Generator (PDF) — ReceiptForge</title>
-<meta name="description" content="Monthly salary slip for personal or company drivers with basic pay, allowances and deductions. Free, instant PDF." />
+<meta name="description" content="Monthly salary slip for personal or company drivers with allowances and deductions. Two templates: detailed slip or simple acknowledgment receipt. Free, instant PDF." />
 <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg" />
 <link rel="canonical" href="https://receipts.devbench.co.in/tools/driver-salary-slip.html" />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -19,7 +19,7 @@
   <div class="container">
     <div class="breadcrumb"><a href="/">Home</a> &nbsp;/&nbsp; <a href="/#tools">Tools</a> &nbsp;/&nbsp; Driver Salary Slip</div>
     <h1>Driver Salary Slip Generator</h1>
-    <p>Generate a monthly salary slip for a driver with allowances and deductions. Useful for reimbursement and record-keeping.</p>
+    <p>Generate a monthly salary slip for a driver. Pick between a detailed earnings/deductions slip or a simple acknowledgment receipt.</p>
   </div>
 </section>
 
@@ -28,11 +28,30 @@
     <div class="tool-shell">
       <form id="generator-form" class="panel" autocomplete="off">
         <h2>Salary slip details</h2>
+
+        <div class="logo-block">
+          <div class="head">
+            <span>Signature / logo (optional)</span>
+            <div class="actions"><button type="button" data-action="clear-logo">Clear</button></div>
+          </div>
+          <input type="file" name="logo" accept="image/*" />
+          <input type="url" name="logoUrl" placeholder="…or paste an image URL" />
+        </div>
+
         <div class="form-grid">
           <div class="field"><label>Slip No.</label><input type="text" name="receiptNo" /></div>
-          <div class="field"><label>Pay period (month)</label><input type="text" name="period" value="April 2026" /></div>
+          <div class="field"><label>Date</label><input type="date" name="date" /></div>
 
-          <div class="field"><label>Employer name</label><input type="text" name="employer" value="Mr. Anil Kapoor" /></div>
+          <div class="field"><label>Salary month</label>
+            <select name="month">
+              <option>January</option><option>February</option><option>March</option><option selected>April</option>
+              <option>May</option><option>June</option><option>July</option><option>August</option>
+              <option>September</option><option>October</option><option>November</option><option>December</option>
+            </select>
+          </div>
+          <div class="field"><label>Year</label><input type="number" name="year" value="2026" min="2000" max="2100" step="1" /></div>
+
+          <div class="field"><label>Employer name</label><input type="text" name="employer" value="Anil Kapoor" /></div>
           <div class="field"><label>Driver name</label><input type="text" name="driver" value="Ramesh Kumar" /></div>
 
           <div class="field"><label>Driver licence no.</label><input type="text" name="licenceNo" value="DL-0420190001234" /></div>
@@ -54,6 +73,14 @@
             <select name="paymentMode"><option>Bank Transfer</option><option>Cash</option><option>UPI</option><option>Cheque</option></select>
           </div>
         </div>
+
+        <div style="margin-top:14px">
+          <div class="toggle-row">
+            <span>Affix revenue stamp (for cash &gt; ₹5,000)</span>
+            <label class="switch"><input type="checkbox" name="stampOn" /><span></span></label>
+          </div>
+        </div>
+
         <div class="form-actions">
           <button type="button" id="download-pdf" class="btn btn-primary">⬇ Download PDF</button>
           <button type="button" id="print-receipt" class="btn btn-secondary">🖨 Print</button>
@@ -63,7 +90,8 @@
 
       <div class="preview-wrap">
         <div class="preview-shell">
-          <div class="preview-bar"><span>Live Preview</span><span class="badge">A4 · PDF-ready</span></div>
+          <div class="preview-bar"><span>Select template</span><span class="badge">A4 · PDF-ready</span></div>
+          <div id="template-tabs" class="template-tabs"></div>
           <div id="receipt" class="receipt"></div>
         </div>
       </div>
@@ -74,73 +102,135 @@
 <div id="rf-footer"></div>
 
 <script>
+const driverTotals = (v) => {
+  const basic = Number(v.basic || 0);
+  const hra = Number(v.hra || 0);
+  const ot = Number(v.ot || 0);
+  const other = Number(v.other || 0);
+  const earnings = basic + hra + ot + other;
+  const da = Number(v.deductAdv || 0);
+  const od = Number(v.deductOther || 0);
+  const deductions = da + od;
+  const net = Math.max(0, earnings - deductions);
+  return { basic, hra, ot, other, earnings, da, od, deductions, net };
+};
+
 window.RF_CONFIG = {
   prefix: 'DSS',
   filename: 'driver-salary-slip',
   defaultCurrency: 'INR',
-  template: ({ v, fmtCurrency, numberToWords, currency }) => {
-    const basic = Number(v.basic || 0);
-    const hra = Number(v.hra || 0);
-    const ot = Number(v.ot || 0);
-    const other = Number(v.other || 0);
-    const earnings = basic + hra + ot + other;
-    const da = Number(v.deductAdv || 0);
-    const od = Number(v.deductOther || 0);
-    const deductions = da + od;
-    const net = Math.max(0, earnings - deductions);
-    return `
-      <div class="r-head">
-        <div>
-          <div class="r-org">SALARY SLIP</div>
-          <small>Driver — Pay slip for ${v.period || ''}</small>
-        </div>
-        <div class="r-meta">
-          <div><strong>Slip No:</strong> ${v.receiptNo || '—'}</div>
-          <div><strong>Period:</strong> ${v.period || '—'}</div>
-        </div>
-      </div>
-
-      <div class="r-section">
-        <div class="r-cols">
-          <div>
-            <h4>Employer</h4><div><strong>${v.employer || '—'}</strong></div>
-            <h4 style="margin-top:8px">Vehicle</h4><div>${v.vehicleNo || '—'}</div>
+  templates: [
+    {
+      name: 'Detailed slip',
+      style: '',
+      render: ({ v, fmtCurrency, fmtDate, numberToWords, currency }) => {
+        const { basic, hra, ot, other, earnings, da, od, deductions, net } = driverTotals(v);
+        const period = `${v.month || ''} ${v.year || ''}`.trim();
+        return `
+          <div class="r-head">
+            <div>
+              ${v.logoUrl ? `<img src="${v.logoUrl}" alt="" style="max-height:48px; margin-bottom:8px;" crossorigin="anonymous">` : ''}
+              <div class="r-org">SALARY SLIP</div>
+              <small>Driver — Pay slip for ${period}</small>
+            </div>
+            <div class="r-meta">
+              <div><strong>Slip No:</strong> ${v.receiptNo || '—'}</div>
+              <div><strong>Date:</strong> ${fmtDate(v.date) || fmtDate(new Date())}</div>
+            </div>
           </div>
-          <div>
-            <h4>Driver</h4><div><strong>${v.driver || '—'}</strong></div>
-            <h4 style="margin-top:8px">Licence</h4><div>${v.licenceNo || '—'}</div>
+
+          <div class="r-section">
+            <div class="r-cols">
+              <div>
+                <h4>Employer</h4><div><strong>${v.employer || '—'}</strong></div>
+                <h4 style="margin-top:8px">Vehicle</h4><div>${v.vehicleNo || '—'}</div>
+              </div>
+              <div>
+                <h4>Driver</h4><div><strong>${v.driver || '—'}</strong></div>
+                <h4 style="margin-top:8px">Licence</h4><div>${v.licenceNo || '—'}</div>
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
 
-      <table>
-        <thead><tr><th>Earnings</th><th style="text-align:right">Amount</th><th>Deductions</th><th style="text-align:right">Amount</th></tr></thead>
-        <tbody>
-          <tr><td>Basic Pay</td><td style="text-align:right">${fmtCurrency(basic)}</td><td>Advance</td><td style="text-align:right">${fmtCurrency(da)}</td></tr>
-          <tr><td>HRA / Allowance</td><td style="text-align:right">${fmtCurrency(hra)}</td><td>Other</td><td style="text-align:right">${fmtCurrency(od)}</td></tr>
-          <tr><td>Overtime</td><td style="text-align:right">${fmtCurrency(ot)}</td><td></td><td></td></tr>
-          <tr><td>Other</td><td style="text-align:right">${fmtCurrency(other)}</td><td></td><td></td></tr>
-        </tbody>
-        <tfoot>
-          <tr><td>Total Earnings</td><td style="text-align:right">${fmtCurrency(earnings)}</td><td>Total Deductions</td><td style="text-align:right">${fmtCurrency(deductions)}</td></tr>
-        </tfoot>
-      </table>
+          <table>
+            <thead><tr><th>Earnings</th><th style="text-align:right">Amount</th><th>Deductions</th><th style="text-align:right">Amount</th></tr></thead>
+            <tbody>
+              <tr><td>Basic Pay</td><td style="text-align:right">${fmtCurrency(basic)}</td><td>Advance</td><td style="text-align:right">${fmtCurrency(da)}</td></tr>
+              <tr><td>HRA / Allowance</td><td style="text-align:right">${fmtCurrency(hra)}</td><td>Other</td><td style="text-align:right">${fmtCurrency(od)}</td></tr>
+              <tr><td>Overtime</td><td style="text-align:right">${fmtCurrency(ot)}</td><td></td><td></td></tr>
+              <tr><td>Other</td><td style="text-align:right">${fmtCurrency(other)}</td><td></td><td></td></tr>
+            </tbody>
+            <tfoot>
+              <tr><td>Total Earnings</td><td style="text-align:right">${fmtCurrency(earnings)}</td><td>Total Deductions</td><td style="text-align:right">${fmtCurrency(deductions)}</td></tr>
+            </tfoot>
+          </table>
 
-      <div class="r-totals">
-        <div class="grand">Net Pay: ${fmtCurrency(net)}</div>
-      </div>
-      <p style="margin:4px 0 0; color:#4b5563; font-size: 12.5px"><em>(${numberToWords(net)} ${currency === 'INR' ? 'Rupees Only' : currency + ' Only'})</em></p>
+          <div class="r-totals"><div class="grand">Net Pay: ${fmtCurrency(net)}</div></div>
+          <p style="margin:4px 0 0; color:#4b5563; font-size: 12.5px"><em>(${numberToWords(net)} ${currency === 'INR' ? 'Rupees Only' : currency + ' Only'})</em></p>
 
-      <div class="r-foot">
-        <div>Mode: <strong>${v.paymentMode || '—'}</strong></div>
-        <div class="sign-block"><div class="line">Employer Signature</div></div>
-      </div>
-    `;
-  }
+          <div class="r-foot">
+            <div>${v.stampOn ? '<span class="stamp">REVENUE STAMP</span>' : `Mode: <strong>${v.paymentMode || '—'}</strong>`}</div>
+            <div class="sign-block"><div class="line">Employer Signature</div></div>
+          </div>
+        `;
+      }
+    },
+    {
+      name: 'Acknowledgment',
+      style: 'classic',
+      render: ({ v, fmtCurrency, fmtDate, numberToWords, currency }) => {
+        const { net } = driverTotals(v);
+        const period = `${v.month || ''} ${v.year || ''}`.trim();
+        return `
+          <div class="r-head"><div class="r-org">Driver Salary Receipt</div></div>
+
+          <div style="margin: 20px 0 12px; font-size: 14.5px; line-height: 1.8;">
+            <p style="margin:0"><strong>Date:</strong> ${fmtDate(v.date) || fmtDate(new Date())}</p>
+            <p style="margin:6px 0"><strong>Salary of the Month:</strong> ${period}</p>
+            <p style="margin:6px 0"><strong>Vehicle No.:</strong> ${v.vehicleNo || '—'}</p>
+            <p style="margin:6px 0"><strong>Amount Paid:</strong> ${fmtCurrency(net)}</p>
+          </div>
+
+          <p style="font-size: 14px; line-height: 1.7;">
+            This salary slip records the salary disbursement for the month of <strong>${period}</strong>.
+            It reflects the total amount of <strong>${fmtCurrency(net)}</strong>
+            <em>(${numberToWords(net)} ${currency === 'INR' ? 'Rupees Only' : currency + ' Only'})</em>
+            paid to the driver and provides a basic acknowledgment of receipt.
+          </p>
+
+          <div style="text-align:right; margin-top: 18px; font-weight: 700;">
+            Employee Name: ${v.driver || '—'}
+          </div>
+
+          <hr style="margin: 24px 0; border: 0; border-top: 1px solid #d1d5db;" />
+
+          <div style="text-align:center; font-weight:700; margin-bottom: 10px;">Receipt Acknowledgment</div>
+          <p style="font-size: 13.5px; line-height: 1.7;">
+            <strong>Date:</strong> ${fmtDate(v.date) || fmtDate(new Date())}<br/>
+            <strong>Salary of the Month:</strong> ${period}<br/>
+            <strong>Amount Paid:</strong> ${fmtCurrency(net)}
+          </p>
+          <p style="font-size: 13.5px; line-height: 1.7;">
+            Received a sum of <strong>${fmtCurrency(net)}</strong> for the <strong>${v.month || ''}</strong> month
+            from <strong>${v.employer || 'Mr / Mrs.'}</strong> towards salary.
+          </p>
+
+          <div class="r-foot" style="margin-top: 24px;">
+            <div>${v.stampOn ? '<span class="stamp">REVENUE STAMP</span>' : ''}</div>
+            <div style="text-align:right; font-weight: 700;">
+              Driver Name: ${v.driver || '—'}
+              ${v.logoUrl ? `<div style="margin-top:6px"><img src="${v.logoUrl}" alt="" style="max-height:40px;" crossorigin="anonymous"></div>` : ''}
+            </div>
+          </div>
+        `;
+      }
+    }
+  ]
 };
 </script>
 <script src="/assets/js/partials.js"></script>
 <script src="/assets/js/main.js"></script>
 <script src="/assets/js/generator.js"></script>
+<script defer src="/_vercel/insights/script.js"></script>
 </body>
 </html>

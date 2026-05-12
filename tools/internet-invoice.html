@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Free Internet Bill / ISP Invoice Generator (PDF) — ReceiptForge</title>
-<meta name="description" content="Generate a broadband / ISP monthly invoice with plan, GST split and billing cycle. Free, instant PDF." />
+<meta name="description" content="Broadband / ISP monthly invoice with plan, GST split and billing cycle. Two templates: modern and detailed tax invoice. Free, instant PDF." />
 <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg" />
 <link rel="canonical" href="https://receipts.devbench.co.in/tools/internet-invoice.html" />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -19,7 +19,7 @@
   <div class="container">
     <div class="breadcrumb"><a href="/">Home</a> &nbsp;/&nbsp; <a href="/#tools">Tools</a> &nbsp;/&nbsp; Internet Invoice</div>
     <h1>Internet Invoice Generator</h1>
-    <p>Broadband / Wi-Fi / leased-line monthly invoice with plan, billing cycle and GST breakdown.</p>
+    <p>Broadband / Wi-Fi / leased-line monthly invoice with plan, billing cycle and GST breakdown. Choose modern or detailed tax-invoice layout.</p>
   </div>
 </section>
 
@@ -28,6 +28,16 @@
     <div class="tool-shell">
       <form id="generator-form" class="panel" autocomplete="off">
         <h2>Internet invoice details</h2>
+
+        <div class="logo-block">
+          <div class="head">
+            <span>ISP logo (optional)</span>
+            <div class="actions"><button type="button" data-action="clear-logo">Clear</button></div>
+          </div>
+          <input type="file" name="logo" accept="image/*" />
+          <input type="url" name="logoUrl" placeholder="…or paste an image URL" />
+        </div>
+
         <div class="form-grid">
           <div class="field"><label>Invoice No.</label><input type="text" name="receiptNo" /></div>
           <div class="field"><label>Invoice date</label><input type="date" name="date" /></div>
@@ -37,7 +47,7 @@
 
           <div class="field full"><label>ISP address</label><input type="text" name="ispAddr" value="42 Tech Park, Outer Ring Road, Bengaluru 560103" /></div>
 
-          <div class="field"><label>Customer name</label><input type="text" name="customer" value="Mr. Rohit Sharma" /></div>
+          <div class="field"><label>Customer name</label><input type="text" name="customer" value="Rohit Sharma" /></div>
           <div class="field"><label>Account / Customer ID</label><input type="text" name="acctId" value="FN-0078421" /></div>
 
           <div class="field"><label>Plan name</label><input type="text" name="plan" value="Fiber Pro 200 Mbps Unlimited" /></div>
@@ -62,7 +72,8 @@
 
       <div class="preview-wrap">
         <div class="preview-shell">
-          <div class="preview-bar"><span>Live Preview</span><span class="badge">A4 · PDF-ready</span></div>
+          <div class="preview-bar"><span>Select template</span><span class="badge">A4 · PDF-ready</span></div>
+          <div id="template-tabs" class="template-tabs"></div>
           <div id="receipt" class="receipt"></div>
         </div>
       </div>
@@ -73,58 +84,142 @@
 <div id="rf-footer"></div>
 
 <script>
+const isptot = (v) => {
+  const amt = Number(v.amount || 0);
+  const taxPct = Number(v.taxPct || 0);
+  const cgst = +(amt * (taxPct/2) / 100).toFixed(2);
+  const sgst = +(amt * (taxPct/2) / 100).toFixed(2);
+  const total = +(amt + cgst + sgst).toFixed(2);
+  return { amt, taxPct, cgst, sgst, total };
+};
+
 window.RF_CONFIG = {
   prefix: 'NET',
   filename: 'internet-invoice',
   defaultCurrency: 'INR',
-  template: ({ v, fmtCurrency, fmtDate, currency }) => {
-    const amt = Number(v.amount || 0);
-    const taxPct = Number(v.taxPct || 0);
-    const cgst = +(amt * (taxPct/2) / 100).toFixed(2);
-    const sgst = +(amt * (taxPct/2) / 100).toFixed(2);
-    const total = +(amt + cgst + sgst).toFixed(2);
-    return `
-      <div class="r-head">
-        <div>
-          <div class="r-org">${v.isp || 'ISP'}</div>
-          <small>${v.ispAddr || ''}</small>
-          ${v.gstin ? `<small>GSTIN: <strong>${v.gstin}</strong></small>` : ''}
-        </div>
-        <div class="r-meta">
-          <div><strong>Invoice:</strong> ${v.receiptNo || '—'}</div>
-          <div><strong>Date:</strong> ${fmtDate(v.date) || fmtDate(new Date())}</div>
-          <div style="margin-top:4px"><span class="stamp" style="transform:none; font-size:10px; padding:2px 8px">${(v.status||'').toUpperCase()}</span></div>
-        </div>
-      </div>
+  templates: [
+    {
+      name: 'Modern',
+      style: '',
+      render: ({ v, fmtCurrency, fmtDate }) => {
+        const { amt, taxPct, cgst, sgst, total } = isptot(v);
+        return `
+          <div class="r-head">
+            <div>
+              ${v.logoUrl ? `<img src="${v.logoUrl}" alt="" style="max-height:46px; margin-bottom:6px;" crossorigin="anonymous">` : ''}
+              <div class="r-org">${v.isp || 'ISP'}</div>
+              <small>${v.ispAddr || ''}</small>
+              ${v.gstin ? `<small>GSTIN: <strong>${v.gstin}</strong></small>` : ''}
+            </div>
+            <div class="r-meta">
+              <div><strong>Invoice:</strong> ${v.receiptNo || '—'}</div>
+              <div><strong>Date:</strong> ${fmtDate(v.date) || fmtDate(new Date())}</div>
+              <div style="margin-top:4px"><span class="stamp" style="transform:none; font-size:10px; padding:2px 8px">${(v.status||'').toUpperCase()}</span></div>
+            </div>
+          </div>
 
-      <div class="r-section">
-        <div class="r-cols">
-          <div><h4>Bill to</h4><div><strong>${v.customer || '—'}</strong></div><div>Account: ${v.acctId || '—'}</div></div>
-          <div><h4>Billing cycle</h4><div>${v.cycle || '—'}</div></div>
-        </div>
-      </div>
+          <div class="r-section">
+            <div class="r-cols">
+              <div><h4>Bill to</h4><div><strong>${v.customer || '—'}</strong></div><div>Account: ${v.acctId || '—'}</div></div>
+              <div><h4>Billing cycle</h4><div>${v.cycle || '—'}</div></div>
+            </div>
+          </div>
 
-      <table>
-        <thead><tr><th>Description</th><th style="text-align:right">Amount</th></tr></thead>
-        <tbody>
-          <tr><td>${v.plan || 'Internet plan'}</td><td style="text-align:right">${fmtCurrency(amt)}</td></tr>
-          <tr><td>CGST (${(taxPct/2).toFixed(2)}%)</td><td style="text-align:right">${fmtCurrency(cgst)}</td></tr>
-          <tr><td>SGST (${(taxPct/2).toFixed(2)}%)</td><td style="text-align:right">${fmtCurrency(sgst)}</td></tr>
-        </tbody>
-      </table>
+          <table>
+            <thead><tr><th>Description</th><th style="text-align:right">Amount</th></tr></thead>
+            <tbody>
+              <tr><td>${v.plan || 'Internet plan'}</td><td style="text-align:right">${fmtCurrency(amt)}</td></tr>
+              <tr><td>CGST (${(taxPct/2).toFixed(2)}%)</td><td style="text-align:right">${fmtCurrency(cgst)}</td></tr>
+              <tr><td>SGST (${(taxPct/2).toFixed(2)}%)</td><td style="text-align:right">${fmtCurrency(sgst)}</td></tr>
+            </tbody>
+          </table>
 
-      <div class="r-totals"><div class="grand">Total: ${fmtCurrency(total)}</div></div>
+          <div class="r-totals"><div class="grand">Total: ${fmtCurrency(total)}</div></div>
 
-      <div class="r-foot">
-        <div style="font-size:11.5px;color:#6b7280">Thank you for your business. This is a system-generated invoice.</div>
-        <div class="sign-block"><div class="line">For ${v.isp || 'ISP'}</div></div>
-      </div>
-    `;
-  }
+          <div class="r-foot">
+            <div style="font-size:11.5px;color:#6b7280">Thank you for your business. This is a system-generated invoice.</div>
+            <div class="sign-block"><div class="line">For ${v.isp || 'ISP'}</div></div>
+          </div>
+        `;
+      }
+    },
+    {
+      name: 'Tax Invoice',
+      style: '',
+      render: ({ v, fmtCurrency, fmtDate }) => {
+        const { amt, taxPct, cgst, sgst, total } = isptot(v);
+        return `
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom: 18px;">
+            <div>
+              ${v.logoUrl ? `<img src="${v.logoUrl}" alt="" style="max-height:48px;" crossorigin="anonymous">` : `<div style="font-size:22px; font-weight:800;">${v.isp || ''}</div>`}
+              <div style="font-size:12px; color:#6b7280; margin-top:6px;">${v.ispAddr || ''}</div>
+            </div>
+            <div style="text-align:right">
+              <div style="display:inline-block; background:#f1f5f9; padding:6px 14px; border-radius:6px; font-weight:800; letter-spacing:.1em;">TAX INVOICE</div>
+              <div style="margin-top:6px; font-size:12.5px;"><strong>Invoice no.:</strong> ${v.receiptNo || '—'}</div>
+              <div style="font-size:12.5px;"><strong>Date:</strong> ${fmtDate(v.date) || fmtDate(new Date())}</div>
+              <div style="margin-top:6px;"><span class="stamp" style="transform:none; font-size:10px; padding:2px 8px">${(v.status||'').toUpperCase()}</span></div>
+            </div>
+          </div>
+
+          <div style="font-size:13px; line-height:1.65; margin-bottom: 14px;">
+            <strong>Service Provider :</strong> ${v.isp || '—'}<br/>
+            ${v.gstin ? `<strong>GSTIN :</strong> ${v.gstin}<br/>` : ''}
+            <strong>HSN / SAC :</strong> 998422 (Telecom services)
+          </div>
+
+          <div style="font-size:13px; line-height:1.65; margin-bottom: 14px;">
+            <strong>Customer Name :</strong> ${v.customer || '—'}<br/>
+            <strong>Account ID :</strong> ${v.acctId || '—'}<br/>
+            <strong>Billing cycle :</strong> ${v.cycle || '—'}
+          </div>
+
+          <table>
+            <thead>
+              <tr>
+                <th style="text-align:left">Particulars</th>
+                <th style="text-align:right">Plan Amount</th>
+                <th style="text-align:right">CGST (${(taxPct/2).toFixed(0)}%)</th>
+                <th style="text-align:right">SGST (${(taxPct/2).toFixed(0)}%)</th>
+                <th style="text-align:right">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>${v.plan || 'Internet plan'}</td>
+                <td style="text-align:right">${fmtCurrency(amt)}</td>
+                <td style="text-align:right">${fmtCurrency(cgst)}</td>
+                <td style="text-align:right">${fmtCurrency(sgst)}</td>
+                <td style="text-align:right">${fmtCurrency(total)}</td>
+              </tr>
+              <tr style="font-weight:700; background:#f8fafc;">
+                <td>Total</td>
+                <td style="text-align:right">${fmtCurrency(amt)}</td>
+                <td style="text-align:right">${fmtCurrency(cgst)}</td>
+                <td style="text-align:right">${fmtCurrency(sgst)}</td>
+                <td style="text-align:right">${fmtCurrency(total)}</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <p style="margin-top: 16px; font-size: 12.5px;">
+            Amount <strong>${fmtCurrency(total)}</strong> ${v.status === 'Paid' ? 'settled through digital mode / payment received.' : 'payable by due date.'}<br/>
+            Supply attracts reverse charge : No
+          </p>
+
+          <div class="r-foot" style="margin-top: 36px;">
+            <div></div>
+            <div class="sign-block"><div class="line">For ${v.isp || ''}</div></div>
+          </div>
+        `;
+      }
+    }
+  ]
 };
 </script>
 <script src="/assets/js/partials.js"></script>
 <script src="/assets/js/main.js"></script>
 <script src="/assets/js/generator.js"></script>
+<script defer src="/_vercel/insights/script.js"></script>
 </body>
 </html>

@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Free Fuel Bill Generator (Petrol / Diesel / CNG PDF) — ReceiptForge</title>
-<meta name="description" content="Generate a petrol, diesel or CNG fuel bill with vehicle number, rate per litre and pump details. Free, instant PDF." />
+<meta name="description" content="Generate a petrol, diesel or CNG fuel bill with vehicle number, rate per litre and pump details. Three templates. Free, instant PDF." />
 <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg" />
 <link rel="canonical" href="https://receipts.devbench.co.in/tools/fuel-bill.html" />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -19,7 +19,7 @@
   <div class="container">
     <div class="breadcrumb"><a href="/">Home</a> &nbsp;/&nbsp; <a href="/#tools">Tools</a> &nbsp;/&nbsp; Fuel Bill</div>
     <h1>Fuel Bill Generator</h1>
-    <p>Petrol, diesel or CNG bill with pump name, vehicle number, rate per litre and quantity. Live preview, instant PDF.</p>
+    <p>Petrol, diesel or CNG bill with pump details, vehicle number, rate and quantity. Three templates: modern A4, thermal POS roll, or classic document.</p>
   </div>
 </section>
 
@@ -28,17 +28,31 @@
     <div class="tool-shell">
       <form id="generator-form" class="panel" autocomplete="off">
         <h2>Fuel bill details</h2>
-        <p class="sub">Auto-calculates total based on rate × litres.</p>
+        <p class="sub">Live preview updates as you type. Nothing is uploaded.</p>
+
+        <div class="logo-block">
+          <div class="head">
+            <span>Pump logo (optional)</span>
+            <div class="actions">
+              <button type="button" data-action="clear-logo">Clear</button>
+            </div>
+          </div>
+          <input type="file" name="logo" accept="image/*" />
+          <input type="url" name="logoUrl" placeholder="…or paste an image URL" />
+        </div>
+
         <div class="form-grid">
           <div class="field"><label>Bill No.</label><input type="text" name="receiptNo" /></div>
           <div class="field"><label>Date &amp; time</label><input type="datetime-local" name="datetime" /></div>
 
-          <div class="field"><label>Pump / Station name</label><input type="text" name="pumpName" value="HP Highway Filling Station" /></div>
-          <div class="field"><label>Pump address</label><input type="text" name="pumpAddr" value="NH-44, Bengaluru" /></div>
+          <div class="field"><label>Pump / Station name</label><input type="text" name="pumpName" value="Highway Filling Station" /></div>
+          <div class="field"><label>Pump phone</label><input type="text" name="phone" value="080-22334455" /></div>
+
+          <div class="field full"><label>Pump address</label><input type="text" name="pumpAddr" value="NH-44, Bengaluru" /></div>
 
           <div class="field"><label>Fuel type</label>
             <select name="fuelType">
-              <option>Petrol</option><option>Diesel</option><option>CNG</option><option>Premium Petrol</option>
+              <option>Petrol</option><option>Diesel</option><option>CNG</option><option>Premium Petrol</option><option>Premium Diesel</option>
             </select>
           </div>
           <div class="field"><label>Nozzle / FCC No.</label><input type="text" name="nozzle" value="N03" /></div>
@@ -50,10 +64,15 @@
           <div class="field"><label>Quantity (Litres / kg)</label><input type="number" name="qty" value="35.50" step="0.01" min="0" /></div>
 
           <div class="field"><label>Currency</label>
-            <select name="currency"><option value="INR">INR (₹)</option><option value="USD">USD ($)</option><option value="AED">AED (د.إ)</option></select>
+            <select name="currency"><option value="INR">INR (₹)</option><option value="USD">USD ($)</option><option value="AED">AED (د.إ)</option><option value="EUR">EUR (€)</option><option value="GBP">GBP (£)</option></select>
           </div>
           <div class="field"><label>Payment mode</label>
             <select name="paymentMode"><option>Cash</option><option>Card</option><option>UPI</option><option>Fleet Card</option></select>
+          </div>
+
+          <div class="field full">
+            <label>Footer text (thermal &amp; classic)</label>
+            <input type="text" name="bottomText" value="*** Thank you · Visit again · Save Fuel, Save Money ***" />
           </div>
         </div>
 
@@ -66,7 +85,8 @@
 
       <div class="preview-wrap">
         <div class="preview-shell">
-          <div class="preview-bar"><span>Live Preview</span><span class="badge">A4 · PDF-ready</span></div>
+          <div class="preview-bar"><span>Select template</span><span class="badge">A4 · PDF-ready</span></div>
+          <div id="template-tabs" class="template-tabs"></div>
           <div id="receipt" class="receipt"></div>
         </div>
       </div>
@@ -81,67 +101,147 @@ window.RF_CONFIG = {
   prefix: 'FB',
   filename: 'fuel-bill',
   defaultCurrency: 'INR',
-  template: ({ v, fmtCurrency, fmtDate, currency }) => {
-    const rate = Number(v.rate || 0);
-    const qty = Number(v.qty || 0);
-    const total = +(rate * qty).toFixed(2);
-    let dt = v.datetime ? new Date(v.datetime) : new Date();
-    const dtStr = isNaN(dt) ? '' : dt.toLocaleString('en-IN');
-    return `
-      <div class="r-head">
-        <div>
-          <div class="r-org">${v.pumpName || 'Fuel Station'}</div>
-          <small>${v.pumpAddr || ''}</small>
-        </div>
-        <div class="r-meta">
-          <div><strong>Bill No:</strong> ${v.receiptNo || '—'}</div>
-          <div><strong>Date:</strong> ${dtStr}</div>
-        </div>
-      </div>
-
-      <div class="r-section">
-        <div class="r-cols">
-          <div>
-            <h4>Vehicle</h4>
-            <div><strong>${v.vehicleNo || '—'}</strong></div>
-            <h4 style="margin-top:8px">Customer</h4>
-            <div>${v.customer || '—'}</div>
+  templates: [
+    {
+      name: 'Modern',
+      style: '',
+      render: ({ v, fmtCurrency, fmtDate, currency }) => {
+        const rate = Number(v.rate || 0);
+        const qty  = Number(v.qty || 0);
+        const total = +(rate * qty).toFixed(2);
+        const dt = v.datetime ? new Date(v.datetime) : new Date();
+        const dtStr = isNaN(dt) ? '' : dt.toLocaleString('en-IN');
+        return `
+          <div class="r-head">
+            <div>
+              ${v.logoUrl ? `<img src="${v.logoUrl}" alt="" style="max-height:48px; margin-bottom:8px;" crossorigin="anonymous">` : ''}
+              <div class="r-org">${v.pumpName || 'Fuel Station'}</div>
+              <small>${v.pumpAddr || ''}</small>
+              ${v.phone ? `<small>Tel: ${v.phone}</small>` : ''}
+            </div>
+            <div class="r-meta">
+              <div><strong>Bill No:</strong> ${v.receiptNo || '—'}</div>
+              <div><strong>Date:</strong> ${dtStr}</div>
+            </div>
           </div>
-          <div>
-            <h4>Fuel</h4>
-            <div><strong>${v.fuelType || '—'}</strong></div>
-            <h4 style="margin-top:8px">Nozzle</h4>
-            <div>${v.nozzle || '—'}</div>
+
+          <div class="r-section">
+            <div class="r-cols">
+              <div>
+                <h4>Vehicle</h4><div><strong>${v.vehicleNo || '—'}</strong></div>
+                <h4 style="margin-top:8px">Customer</h4><div>${v.customer || '—'}</div>
+              </div>
+              <div>
+                <h4>Fuel</h4><div><strong>${v.fuelType || '—'}</strong></div>
+                <h4 style="margin-top:8px">Nozzle</h4><div>${v.nozzle || '—'}</div>
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
 
-      <table>
-        <thead><tr><th>Description</th><th style="text-align:right">Rate</th><th style="text-align:right">Qty</th><th style="text-align:right">Amount</th></tr></thead>
-        <tbody>
-          <tr>
-            <td>${v.fuelType || 'Fuel'}</td>
-            <td style="text-align:right">${fmtCurrency(rate)}</td>
-            <td style="text-align:right">${qty}</td>
-            <td style="text-align:right">${fmtCurrency(total)}</td>
-          </tr>
-        </tbody>
-      </table>
+          <table>
+            <thead><tr><th>Description</th><th style="text-align:right">Rate</th><th style="text-align:right">Qty</th><th style="text-align:right">Amount</th></tr></thead>
+            <tbody>
+              <tr>
+                <td>${v.fuelType || 'Fuel'}</td>
+                <td style="text-align:right">${fmtCurrency(rate)}</td>
+                <td style="text-align:right">${qty}</td>
+                <td style="text-align:right">${fmtCurrency(total)}</td>
+              </tr>
+            </tbody>
+          </table>
 
-      <div class="r-totals">
-        <div class="grand">Total: ${fmtCurrency(total)}</div>
-      </div>
+          <div class="r-totals"><div class="grand">Total: ${fmtCurrency(total)}</div></div>
 
-      <div class="r-foot">
-        <div>Payment: <strong>${v.paymentMode || '—'}</strong></div>
-        <div class="sign-block"><div class="line">Authorised Signatory</div></div>
-      </div>
-    `;
-  }
+          <div class="r-foot">
+            <div>Payment: <strong>${v.paymentMode || '—'}</strong></div>
+            <div class="sign-block"><div class="line">Authorised Signatory</div></div>
+          </div>
+        `;
+      }
+    },
+    {
+      name: 'Thermal / POS',
+      style: 'thermal',
+      render: ({ v, fmtCurrency }) => {
+        const rate = Number(v.rate || 0);
+        const qty  = Number(v.qty || 0);
+        const total = +(rate * qty).toFixed(2);
+        const dt = v.datetime ? new Date(v.datetime) : new Date();
+        const dtStr = isNaN(dt) ? '' : dt.toLocaleString('en-IN');
+        return `
+          <div class="r-head">
+            ${v.logoUrl ? `<img src="${v.logoUrl}" alt="" style="max-height:46px; margin:0 auto 6px; display:block;" crossorigin="anonymous">` : ''}
+            <div class="r-org">WELCOME!!!</div>
+            <div class="r-org">${v.pumpName || ''}</div>
+            <small>${v.pumpAddr || ''}</small>
+          </div>
+          <div class="dashed"></div>
+          <div class="kv"><span>TEL NO:</span><span>${v.phone || '—'}</span></div>
+          <div class="kv"><span>RECEIPT NO:</span><span>${v.receiptNo || '—'}</span></div>
+          <div class="kv"><span>NOZZLE NO:</span><span>${v.nozzle || '—'}</span></div>
+          <div class="dashed"></div>
+          <div class="kv"><span>PRODUCT:</span><span>${v.fuelType || '—'}</span></div>
+          <div class="kv"><span>RATE/LTR:</span><span>${fmtCurrency(rate)}</span></div>
+          <div class="kv"><span>VOLUME:</span><span>${qty} L</span></div>
+          <div class="kv"><span>AMOUNT:</span><span>${fmtCurrency(total)}</span></div>
+          <div class="dashed"></div>
+          <div class="kv"><span>VEH NO:</span><span>${v.vehicleNo || '—'}</span></div>
+          <div class="kv"><span>CUSTOMER:</span><span>${v.customer || '—'}</span></div>
+          <div class="kv"><span>DATE:</span><span>${dtStr}</span></div>
+          <div class="kv"><span>MODE:</span><span>${v.paymentMode || '—'}</span></div>
+          <div class="dashed"></div>
+          <div class="r-foot center">${v.bottomText || '*** Thank you · Visit again ***'}</div>
+        `;
+      }
+    },
+    {
+      name: 'Classic',
+      style: 'classic',
+      render: ({ v, fmtCurrency }) => {
+        const rate = Number(v.rate || 0);
+        const qty  = Number(v.qty || 0);
+        const total = +(rate * qty).toFixed(2);
+        const dt = v.datetime ? new Date(v.datetime) : new Date();
+        const dtStr = isNaN(dt) ? '' : dt.toLocaleString('en-IN');
+        return `
+          <div class="r-head">
+            ${v.logoUrl ? `<img src="${v.logoUrl}" alt="" style="max-height:52px; margin:0 auto 10px; display:block;" crossorigin="anonymous">` : ''}
+            <div class="r-org">${v.pumpName || 'Fuel Station'}</div>
+            <small>${v.pumpAddr || ''} · Tel ${v.phone || ''}</small>
+            <div class="r-meta">
+              <strong>Bill No:</strong> ${v.receiptNo || '—'} &nbsp; · &nbsp; <strong>Date:</strong> ${dtStr}
+            </div>
+          </div>
+
+          <table>
+            <thead><tr><th>Product</th><th>Vehicle</th><th style="text-align:right">Rate</th><th style="text-align:right">Qty</th><th style="text-align:right">Amount</th></tr></thead>
+            <tbody>
+              <tr>
+                <td>${v.fuelType || '—'}</td>
+                <td>${v.vehicleNo || '—'}</td>
+                <td style="text-align:right">${fmtCurrency(rate)}</td>
+                <td style="text-align:right">${qty}</td>
+                <td style="text-align:right">${fmtCurrency(total)}</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="r-totals"><div class="grand">Grand Total: ${fmtCurrency(total)}</div></div>
+
+          <div class="r-foot">
+            <div>Customer: <strong>${v.customer || '—'}</strong> · Mode: <strong>${v.paymentMode || '—'}</strong></div>
+            <div class="sign-block"><div class="line">Authorised Signatory</div></div>
+          </div>
+          ${v.bottomText ? `<p style="text-align:center; margin-top:18px; font-style: italic; color:#6b7280">${v.bottomText}</p>` : ''}
+        `;
+      }
+    }
+  ]
 };
 </script>
 <script src="/assets/js/partials.js"></script>
 <script src="/assets/js/main.js"></script>
 <script src="/assets/js/generator.js"></script>
+<script defer src="/_vercel/insights/script.js"></script>
 </body>
 </html>

@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Free Restaurant Bill Generator (Itemised CGST/SGST PDF) — ReceiptForge</title>
-<meta name="description" content="Generate a multi-item restaurant bill with CGST / SGST split, service charge and totals. Free, instant PDF." />
+<meta name="description" content="Generate a restaurant bill with CGST / SGST split, service charge and totals. Two templates: modern A4 and thermal POS roll. Free, instant PDF." />
 <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg" />
 <link rel="canonical" href="https://receipts.devbench.co.in/tools/restaurant-bill.html" />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -19,7 +19,7 @@
   <div class="container">
     <div class="breadcrumb"><a href="/">Home</a> &nbsp;/&nbsp; <a href="/#tools">Tools</a> &nbsp;/&nbsp; Restaurant Bill</div>
     <h1>Restaurant Bill Generator</h1>
-    <p>Itemised restaurant bill with CGST / SGST split, service charge and totals.</p>
+    <p>Itemised bill with CGST / SGST split, service charge, FSSAI &amp; GSTIN fields. Pick the modern A4 or the thermal POS-roll style.</p>
   </div>
 </section>
 
@@ -28,12 +28,22 @@
     <div class="tool-shell">
       <form id="generator-form" class="panel" autocomplete="off">
         <h2>Bill details</h2>
+
+        <div class="logo-block">
+          <div class="head">
+            <span>Restaurant logo (optional)</span>
+            <div class="actions"><button type="button" data-action="clear-logo">Clear</button></div>
+          </div>
+          <input type="file" name="logo" accept="image/*" />
+          <input type="url" name="logoUrl" placeholder="…or paste an image URL" />
+        </div>
+
         <div class="form-grid">
           <div class="field"><label>Bill No.</label><input type="text" name="receiptNo" /></div>
           <div class="field"><label>Date &amp; time</label><input type="datetime-local" name="datetime" /></div>
 
           <div class="field"><label>Restaurant name</label><input type="text" name="seller" value="The Garden Bistro" /></div>
-          <div class="field"><label>GSTIN</label><input type="text" name="gstin" value="29ABCDE1234F1Z5" /></div>
+          <div class="field"><label>Customer name</label><input type="text" name="customer" value="" /></div>
 
           <div class="field full"><label>Restaurant address</label><input type="text" name="sellerAddr" value="14 Lavelle Road, Bengaluru 560001" /></div>
 
@@ -41,7 +51,20 @@
           <div class="field"><label>Pax</label><input type="number" name="pax" value="3" min="1" step="1" /></div>
         </div>
 
-        <div class="items-block">
+        <div style="margin-top:14px">
+          <div class="toggle-row">
+            <span>Include GSTIN &amp; FSSAI</span>
+            <label class="switch"><input type="checkbox" data-toggle="tax-ids" checked /><span></span></label>
+          </div>
+          <div data-toggle-target="tax-ids">
+            <div class="form-grid">
+              <div class="field"><label>GSTIN</label><input type="text" name="gstin" value="29ABCDE1234F1Z5" /></div>
+              <div class="field"><label>FSSAI</label><input type="text" name="fssai" value="10817009875000211" /></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="items-block" style="margin-top:14px">
           <div class="head">
             <h4>Items ordered</h4>
             <button type="button" id="add-item" class="btn btn-secondary btn-sm">+ Add item</button>
@@ -72,10 +95,13 @@
           <div class="field"><label>GST % (split as CGST + SGST)</label><input type="number" name="taxPct" value="5" min="0" step="0.01" /></div>
           <div class="field"><label>Service charge %</label><input type="number" name="servicePct" value="5" min="0" step="0.01" /></div>
           <div class="field"><label>Currency</label>
-            <select name="currency"><option value="INR">INR (₹)</option><option value="USD">USD ($)</option></select>
+            <select name="currency"><option value="INR">INR (₹)</option><option value="USD">USD ($)</option><option value="AED">AED (د.إ)</option></select>
           </div>
           <div class="field"><label>Payment mode</label>
-            <select name="paymentMode"><option>Card</option><option>UPI</option><option>Cash</option></select>
+            <select name="paymentMode"><option>Card</option><option>UPI</option><option>Cash</option><option>Online</option></select>
+          </div>
+          <div class="field full"><label>Footer note (thermal only)</label>
+            <input type="text" name="bottomText" value="Less paper, more trees · Thank you for a delicious meal" />
           </div>
         </div>
 
@@ -88,7 +114,8 @@
 
       <div class="preview-wrap">
         <div class="preview-shell">
-          <div class="preview-bar"><span>Live Preview</span><span class="badge">A4 · PDF-ready</span></div>
+          <div class="preview-bar"><span>Select template</span><span class="badge">A4 · PDF-ready</span></div>
+          <div id="template-tabs" class="template-tabs"></div>
           <div id="receipt" class="receipt"></div>
         </div>
       </div>
@@ -99,66 +126,129 @@
 <div id="rf-footer"></div>
 
 <script>
+const computeTotals = (v, subtotal) => {
+  const taxPct = Number(v.taxPct || 0);
+  const servicePct = Number(v.servicePct || 0);
+  const service = +(subtotal * servicePct / 100).toFixed(2);
+  const cgst = +((subtotal + service) * (taxPct/2) / 100).toFixed(2);
+  const sgst = +((subtotal + service) * (taxPct/2) / 100).toFixed(2);
+  const grand = +(subtotal + service + cgst + sgst).toFixed(2);
+  return { taxPct, servicePct, service, cgst, sgst, grand };
+};
+
 window.RF_CONFIG = {
   prefix: 'RST',
   filename: 'restaurant-bill',
   defaultCurrency: 'INR',
   itemized: true,
-  template: ({ v, items, subtotal, fmtCurrency }) => {
-    const taxPct = Number(v.taxPct || 0);
-    const servicePct = Number(v.servicePct || 0);
-    const service = +(subtotal * servicePct / 100).toFixed(2);
-    const cgst = +((subtotal + service) * (taxPct/2) / 100).toFixed(2);
-    const sgst = +((subtotal + service) * (taxPct/2) / 100).toFixed(2);
-    const grand = +(subtotal + service + cgst + sgst).toFixed(2);
-    let dt = v.datetime ? new Date(v.datetime) : new Date();
-    const dtStr = isNaN(dt) ? '' : dt.toLocaleString('en-IN');
-    return `
-      <div class="r-head">
-        <div>
-          <div class="r-org">${v.seller || 'Restaurant'}</div>
-          <small>${v.sellerAddr || ''}</small>
-          ${v.gstin ? `<small>GSTIN: <strong>${v.gstin}</strong></small>` : ''}
-        </div>
-        <div class="r-meta">
-          <div><strong>Bill No:</strong> ${v.receiptNo || '—'}</div>
-          <div><strong>Date:</strong> ${dtStr}</div>
-          <div><strong>${v.table || ''}</strong> · ${v.pax || ''} pax</div>
-        </div>
-      </div>
+  templates: [
+    {
+      name: 'Modern',
+      style: '',
+      render: ({ v, items, subtotal, fmtCurrency }) => {
+        const { taxPct, servicePct, service, cgst, sgst, grand } = computeTotals(v, subtotal);
+        const dt = v.datetime ? new Date(v.datetime) : new Date();
+        const dtStr = isNaN(dt) ? '' : dt.toLocaleString('en-IN');
+        return `
+          <div class="r-head">
+            <div>
+              ${v.logoUrl ? `<img src="${v.logoUrl}" alt="" style="max-height:48px; margin-bottom:8px;" crossorigin="anonymous">` : ''}
+              <div class="r-org">${v.seller || 'Restaurant'}</div>
+              <small>${v.sellerAddr || ''}</small>
+              ${v.gstin ? `<small>GSTIN: <strong>${v.gstin}</strong></small>` : ''}
+              ${v.fssai ? `<small>FSSAI: <strong>${v.fssai}</strong></small>` : ''}
+            </div>
+            <div class="r-meta">
+              <div><strong>Bill No:</strong> ${v.receiptNo || '—'}</div>
+              <div><strong>Date:</strong> ${dtStr}</div>
+              <div><strong>${v.table || ''}</strong> · ${v.pax || ''} pax</div>
+              ${v.customer ? `<div>Cust: ${v.customer}</div>` : ''}
+            </div>
+          </div>
 
-      <table>
-        <thead><tr><th>Item</th><th style="text-align:right">Qty</th><th style="text-align:right">Rate</th><th style="text-align:right">Amount</th></tr></thead>
-        <tbody>
-          ${items.length ? items.map(it => `
-            <tr>
-              <td>${it.name || '—'}</td>
-              <td style="text-align:right">${it.qty}</td>
-              <td style="text-align:right">${fmtCurrency(it.rate)}</td>
-              <td style="text-align:right">${fmtCurrency(it.amount)}</td>
-            </tr>`).join('') : `<tr><td colspan="4" style="color:#9ca3af">Add items…</td></tr>`}
-        </tbody>
-        <tfoot>
-          <tr><td colspan="3" style="text-align:right">Subtotal</td><td style="text-align:right">${fmtCurrency(subtotal)}</td></tr>
-          ${servicePct ? `<tr><td colspan="3" style="text-align:right">Service charge (${servicePct}%)</td><td style="text-align:right">${fmtCurrency(service)}</td></tr>` : ''}
+          <table>
+            <thead><tr><th>Item</th><th style="text-align:right">Qty</th><th style="text-align:right">Rate</th><th style="text-align:right">Amount</th></tr></thead>
+            <tbody>
+              ${items.length ? items.map(it => `
+                <tr><td>${it.name || '—'}</td><td style="text-align:right">${it.qty}</td><td style="text-align:right">${fmtCurrency(it.rate)}</td><td style="text-align:right">${fmtCurrency(it.amount)}</td></tr>`).join('')
+                : `<tr><td colspan="4" style="color:#9ca3af">Add items…</td></tr>`}
+            </tbody>
+            <tfoot>
+              <tr><td colspan="3" style="text-align:right">Subtotal</td><td style="text-align:right">${fmtCurrency(subtotal)}</td></tr>
+              ${servicePct ? `<tr><td colspan="3" style="text-align:right">Service charge (${servicePct}%)</td><td style="text-align:right">${fmtCurrency(service)}</td></tr>` : ''}
+              ${taxPct ? `
+                <tr><td colspan="3" style="text-align:right">CGST (${(taxPct/2).toFixed(2)}%)</td><td style="text-align:right">${fmtCurrency(cgst)}</td></tr>
+                <tr><td colspan="3" style="text-align:right">SGST (${(taxPct/2).toFixed(2)}%)</td><td style="text-align:right">${fmtCurrency(sgst)}</td></tr>` : ''}
+            </tfoot>
+          </table>
+
+          <div class="r-totals"><div class="grand">Total: ${fmtCurrency(grand)}</div></div>
+
+          <div class="r-foot">
+            <div>Payment: <strong>${v.paymentMode || '—'}</strong></div>
+            <div class="sign-block"><div class="line">Thank you · Visit again</div></div>
+          </div>
+        `;
+      }
+    },
+    {
+      name: 'Thermal / POS',
+      style: 'thermal',
+      render: ({ v, items, subtotal, fmtCurrency }) => {
+        const { taxPct, servicePct, service, cgst, sgst, grand } = computeTotals(v, subtotal);
+        const dt = v.datetime ? new Date(v.datetime) : new Date();
+        const d = isNaN(dt) ? new Date() : dt;
+        const datePart = d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+        const timePart = d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+        return `
+          <div class="r-head">
+            ${v.logoUrl ? `<img src="${v.logoUrl}" alt="" style="max-height:42px; margin:0 auto 6px; display:block;" crossorigin="anonymous">` : ''}
+            <div class="r-org">WELCOME!!!</div>
+            <div class="r-org">${v.seller || ''}</div>
+            <small>${v.sellerAddr || ''}</small>
+            <small>Original Receipt</small>
+          </div>
+          <div class="dashed"></div>
+          <div class="kv"><span>Date: ${datePart}</span><span>Time: ${timePart}</span></div>
+          ${v.customer ? `<div class="kv"><span>Customer:</span><span>${v.customer}</span></div>` : ''}
+          ${v.table ? `<div class="kv"><span>Table:</span><span>${v.table}</span></div>` : ''}
+          <div class="kv"><span>Receipt No.:</span><span>${v.receiptNo || '—'}</span></div>
+          <div class="dashed"></div>
+          <table>
+            <thead><tr><th style="text-align:left">Item</th><th style="text-align:right">Qty</th><th style="text-align:right">Price</th><th style="text-align:right">Total</th></tr></thead>
+            <tbody>
+              ${items.length ? items.map(it => `
+                <tr>
+                  <td>${(it.name || '').slice(0, 18)}</td>
+                  <td style="text-align:right">${it.qty}</td>
+                  <td style="text-align:right">${(it.rate||0).toFixed(2)}</td>
+                  <td style="text-align:right">${(it.amount||0).toFixed(2)}</td>
+                </tr>`).join('')
+                : `<tr><td colspan="4" style="text-align:center; color:#9ca3af">— no items —</td></tr>`}
+            </tbody>
+          </table>
+          <div class="dashed"></div>
+          <div class="kv"><span>Sub Total:</span><span>${(subtotal).toFixed(2)}</span></div>
+          ${servicePct ? `<div class="kv"><span>Service: ${servicePct}%</span><span>${service.toFixed(2)}</span></div>` : ''}
           ${taxPct ? `
-            <tr><td colspan="3" style="text-align:right">CGST (${(taxPct/2).toFixed(2)}%)</td><td style="text-align:right">${fmtCurrency(cgst)}</td></tr>
-            <tr><td colspan="3" style="text-align:right">SGST (${(taxPct/2).toFixed(2)}%)</td><td style="text-align:right">${fmtCurrency(sgst)}</td></tr>` : ''}
-        </tfoot>
-      </table>
-
-      <div class="r-totals"><div class="grand">Total: ${fmtCurrency(grand)}</div></div>
-
-      <div class="r-foot">
-        <div>Payment: <strong>${v.paymentMode || '—'}</strong></div>
-        <div class="sign-block"><div class="line">Thank you · Visit again</div></div>
-      </div>
-    `;
-  }
+            <div class="kv"><span>CGST: ${(taxPct/2).toFixed(2)}%</span><span>${cgst.toFixed(2)}</span></div>
+            <div class="kv"><span>SGST: ${(taxPct/2).toFixed(2)}%</span><span>${sgst.toFixed(2)}</span></div>` : ''}
+          <div class="r-totals"><div class="grand">Total: ${fmtCurrency(grand)}</div></div>
+          <div class="dashed"></div>
+          <div class="kv"><span>PAYMENT MODE:</span><span>${v.paymentMode || '—'}</span></div>
+          ${v.gstin ? `<div class="kv"><span>GST:</span><span>${v.gstin}</span></div>` : ''}
+          ${v.fssai ? `<div class="kv"><span>FSSAI:</span><span>${v.fssai}</span></div>` : ''}
+          <div class="dashed"></div>
+          <div class="r-foot center">${v.bottomText || 'Thank you · Visit again'}</div>
+        `;
+      }
+    }
+  ]
 };
 </script>
 <script src="/assets/js/partials.js"></script>
 <script src="/assets/js/main.js"></script>
 <script src="/assets/js/generator.js"></script>
+<script defer src="/_vercel/insights/script.js"></script>
 </body>
 </html>

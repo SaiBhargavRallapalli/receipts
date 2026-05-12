@@ -24,11 +24,12 @@
 <section class="section">
   <div class="narrow prose">
     <h2>The short version</h2>
-    <p>ReceiptForge does <strong>not</strong> set tracking cookies. We don't use Google Analytics, Facebook Pixel, ad networks or any third-party SDK that profiles you.</p>
+    <p>ReceiptForge does <strong>not</strong> set tracking cookies. We don't use Google Analytics, Facebook Pixel, or any ad-tech that follows you around the web.</p>
 
     <h2>What we may store</h2>
     <ul>
       <li><strong>Preference data in localStorage:</strong> if/when we add a dark-mode toggle or a recently-used generator list, we'll store your preference locally in your browser's localStorage. This never leaves your device.</li>
+      <li><strong>Vercel Web Analytics:</strong> we use Vercel's privacy-friendly analytics to measure aggregate, anonymous traffic. It does <strong>not</strong> set cookies and does <strong>not</strong> fingerprint your device. See Vercel's <a href="https://vercel.com/docs/analytics/privacy-policy" target="_blank" rel="noopener">analytics privacy policy</a> for details.</li>
       <li><strong>No third-party cookies:</strong> the site does not embed third-party scripts that set cookies.</li>
     </ul>
 
@@ -43,5 +44,6 @@
 <div id="rf-footer"></div>
 <script src="/assets/js/partials.js"></script>
 <script src="/assets/js/main.js"></script>
+<script defer src="/_vercel/insights/script.js"></script>
 </body>
 </html>
